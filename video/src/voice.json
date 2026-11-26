@@ -1,1 +1,30 @@
-{}
+{
+  "ad-01": {
+    "file": "voice/clean/ad-01.wav",
+    "seconds": 4.3
+  },
+  "ad-02": {
+    "file": "voice/clean/ad-02.wav",
+    "seconds": 6.3
+  },
+  "ad-03": {
+    "file": "voice/clean/ad-03.wav",
+    "seconds": 5.6
+  },
+  "ad-04": {
+    "file": "voice/clean/ad-04.wav",
+    "seconds": 4.62
+  },
+  "ad-05": {
+    "file": "voice/clean/ad-05.wav",
+    "seconds": 4.36
+  },
+  "ad-06": {
+    "file": "voice/clean/ad-06.wav",
+    "seconds": 4.02
+  },
+  "ad-07": {
+    "file": "voice/clean/ad-07.wav",
+    "seconds": 6.04
+  }
+}

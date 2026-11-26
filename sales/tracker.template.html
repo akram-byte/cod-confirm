@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmi outreach</title>
+<style>
+:root {
+  --bg: #f3f6f4; --card: #fff; --ink: #0e2621; --muted: #5b726c; --line: #dce6e2;
+  --brand: #0a7a55; --brand-ink: #fff; --soft: #e3f3ec; --warn: #fff4d6; --warn-ink: #6b4e00;
+  --bad: #c4242a; --bad-soft: #ffedea; --info: #e6eefc; --info-ink: #1d3f8a;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0b1412; --card: #13201d; --ink: #e8f1ee; --muted: #95ada6; --line: #22332e;
+  --brand: #0c8a60; --soft: #16342a; --warn: #3a2f0f; --warn-ink: #f5d98a; --bad: #ff7a7f; --bad-soft: #3a1617;
+  --info: #172642; --info-ink: #a9c3ff; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 80px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.stat { background: var(--card); border-radius: 12px; padding: 10px 14px; min-width: 108px; }
+.stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 13px; }
+.stat.today { background: var(--soft); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; }
+.tabs button { border: 0; background: transparent; color: var(--ink); font: inherit; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+select, input[type="search"], input[type="text"] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 10px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.btn.wa { background: #25d366; border-color: #25d366; color: #062a14; font-weight: 600; }
+.btn.small { font-size: 13px; padding: 5px 9px; }
+.btn:focus-visible, .tabs button:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 1px; }
+h2 { font-size: 17px; margin: 22px 0 10px; }
+.empty { color: var(--muted); background: var(--card); padding: 18px; border-radius: 14px; }
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.name { font-weight: 700; font-size: 17px; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--soft); }
+.pill.A { background: var(--brand); color: var(--brand-ink); }
+.pill.B { background: var(--soft); }
+.pill.C { background: var(--line); }
+.pill.st-new { background: var(--line); } .pill.st-contacted { background: var(--info); color: var(--info-ink); }
+.pill.st-replied, .pill.st-demo, .pill.st-trial { background: var(--warn); color: var(--warn-ink); }
+.pill.st-paid { background: var(--brand); color: var(--brand-ink); } .pill.st-lost { background: var(--bad-soft); color: var(--bad); }
+.pill.due { background: var(--bad-soft); color: var(--bad); }
+.meta { color: var(--muted); font-size: 14px; }
+.note { background: var(--warn); color: var(--warn-ink); font-size: 13px; padding: 4px 8px; border-radius: 8px; }
+.msglabel { font-size: 13px; color: var(--muted); }
+textarea { width: 100%; min-height: 128px; font: inherit; font-size: 15px; line-height: 1.6; color: var(--ink); background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row .grow { flex: 1 1 200px; }
+.links a { color: var(--brand); }
+details.help { background: var(--card); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; }
+details.help summary { cursor: pointer; font-weight: 600; }
+.reply { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+.reply p { margin: 0; white-space: pre-line; }
+.toast { position: fixed; inset-inline: 0; bottom: 18px; margin: auto; width: fit-content; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.hist { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Confirmi outreach</h1>
+  <p class="sub">Leads built __BUILT__. You press send; this page remembers what you did (in this browser). Back it up with Export.</p>
+
+  <p class="note" id="nosave" hidden>This browser blocks saving here, so your ticks are lost when you close the page. Open the file in Chrome or Edge, or use Export backup before closing.</p>
+  <div class="stats" id="stats"></div>
+
+  <details class="help">
+    <summary>When they reply: ready answers</summary>
+    <div id="replies"></div>
+  </details>
+
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="View">
+      <button type="button" data-view="today" aria-pressed="true">Today</button>
+      <button type="button" data-view="new" aria-pressed="false">To contact</button>
+      <button type="button" data-view="contacted" aria-pressed="false">Waiting</button>
+      <button type="button" data-view="hot" aria-pressed="false">Replied / demo / trial</button>
+      <button type="button" data-view="paid" aria-pressed="false">Paid</button>
+      <button type="button" data-view="all" aria-pressed="false">All</button>
+    </div>
+    <select id="prio" aria-label="Priority">
+      <option value="">All priorities</option><option value="A">A only</option><option value="B">B only</option><option value="C">C only</option>
+    </select>
+    <label class="check"><input type="checkbox" id="waOnly"> WhatsApp number only</label>
+    <input type="search" id="q" placeholder="Search a shop or product" aria-label="Search">
+    <span style="flex:1"></span>
+    <button type="button" class="btn small" id="export">Export backup</button>
+    <label class="btn small">Import backup<input type="file" id="import" accept="application/json" hidden></label>
+  </div>
+
+  <div id="list"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const LEADS = __LEADS__;
+const KEY = 'confirmi-outreach-v1';
+const DAILY = 20;
+const WAIT = [0, 2, 3, 7]; // days to wait after message 1, 2, 3
+const STEP_LABEL = ['First message', 'Follow-up 1 (day 2)', 'Follow-up 2 (day 5)'];
+const REPLIES = [
+  ['"بشحال؟" / "Combien ?"', 'التجربة 14 يوم بلاش، ونركبهولك أنا. من بعد 5,000 دج فالشهر، والتركيب بلاش إذا بديت هاد السيمانة. وإذا ما نقصش الريتور في 14 يوم ما تخلص والو.'],
+  ['"Video?" / "نشوف كيفاش"', 'نبعثلك ضرك فيديو 30 ثانية 👇\n(Send the demo video, then:) تحب نركبهولك اليوم بمنتوجاتك؟ تبعثلي غير الأسامي والأسعار.'],
+  ['"Excel yekfi" / "J\'ai Excel"', 'Excel ما يقولكش بلي هاد الرقم رجّع جوج طرود الشهر اللي فات، وما يفكركش تعاود تعيط على 6 تاع العشية. جربو 14 يوم بلاش وقارن الريتور.'],
+  ['"Ghali" / "Trop cher"', 'قارنو مع شهر ريتور: كل طرد يرجع يخسرك التوصيل والإشهار. إذا وفّرلك 5 طرود فالشهر راهو خلّص روحو. وفي التجربة ما تخلص والو إذا ما نقصش.'],
+  ['"Machi dork" / "Pas maintenant"', 'ماشي مشكل 🙏 نهار ما تحب، ابعثلي «نحب نجرب» ونركبهولك في 24 ساعة.'],
+  ['Interested', 'Book a 15-min WhatsApp video call, ask for: product names, prices, costs, delivery fees. Set it up live, start the 14-day trial (ACCESS_UNTIL = today + 14).'],
+];
+
+let state = {};
+let canSave = true;
+try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; canSave = false; }
+const save = () => { if (!canSave) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { canSave = false; render(); } };
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const st = (id) => state[id] || (state[id] = { status: 'new', step: 0, last: '', notes: '', hist: [] });
+const peek = (id) => state[id] || { status: 'new', step: 0, last: '', notes: '', hist: [] };
+const due = (s) => s.status === 'contacted' && s.step < 3 && s.last && addDays(s.last, WAIT[s.step]) <= today();
+const intl = (p) => '213' + p.replace(/^0/, '');
+const sentToday = () => Object.values(state).reduce((n, s) => n + s.hist.filter(h => h.d === today() && h.a.startsWith('sent')).length, 0);
+
+let view = 'today';
+const $ = (s) => document.querySelector(s);
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
+
+function stats() {
+  const c = { new: 0, contacted: 0, replied: 0, demo: 0, trial: 0, paid: 0, lost: 0 };
+  LEADS.forEach(l => c[peek(l.id).status]++);
+  const dueN = LEADS.filter(l => due(peek(l.id))).length;
+  const items = [['Sent today', `${sentToday()} / ${DAILY}`, 'today'], ['Follow-ups due', dueN], ['To contact', c.new], ['Waiting', c.contacted],
+    ['Replied', c.replied], ['Demo', c.demo], ['Trial', c.trial], ['Paid', c.paid], ['No', c.lost]];
+  $('#stats').innerHTML = items.map(([k, v, cls]) => `<div class="stat ${cls || ''}"><b>${v}</b><span>${k}</span></div>`).join('');
+}
+
+function matches(l) {
+  const p = $('#prio').value, q = $('#q').value.trim().toLowerCase();
+  if (p && l.prio !== p) return false;
+  if ($('#waOnly').checked && !livePhones(l).length) return false;
+  if (q && !(l.name + ' ' + l.product + ' ' + l.note).toLowerCase().includes(q)) return false;
+  return true;
+}
+
+/** The lead's numbers minus the ones you marked as not on WhatsApp. */
+function livePhones(l) { const bad = peek(l.id).bad || []; return l.phones.filter(p => !bad.includes(p)); }
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function card(l) {
+  const s = peek(l.id);
+  const step = Math.min(s.step, 2);
+  const showMsg = (s.status === 'new' || s.status === 'contacted') && s.step < 3;
+  const msg = (s.draft && s.draft[step]) || l.msgs[step];
+  const meta = [l.product, l.ads ? `${l.ads} ad${l.ads > 1 ? 's' : ''} seen` : '', l.since ? `ads since ${l.since}` : '', l.lang === 'fr' ? 'French' : 'Darja'].filter(Boolean).join(' · ');
+  const isDue = due(s);
+  const live = livePhones(l);
+  const dead = l.phones.filter(p => !live.includes(p));
+  const wa = live.map(p => `<a class="btn wa" target="_blank" rel="noopener" data-act="wa" data-id="${esc(l.id)}" href="https://wa.me/${intl(p)}?text=${encodeURIComponent(msg)}">WhatsApp ${p}</a><button type="button" class="btn small" data-act="bad" data-phone="${p}" data-id="${esc(l.id)}" title="WhatsApp says this number is not on WhatsApp">Not on WhatsApp</button>`).join('');
+  const noWa = dead.length && !live.length
+    ? `<div class="note">No WhatsApp on ${dead.join(', ')}. Send the message on Messenger, or call: ${dead.map(p => `<a href="tel:${p}">${p}</a>`).join(' · ')}</div>` : '';
+  return `<article class="card" data-id="${esc(l.id)}">
+    <div class="head">
+      <span class="name">${esc(l.name)}</span>
+      <span class="pill ${l.prio}">${l.prio}</span>
+      <span class="pill st-${s.status}">${s.status === 'contacted' ? `sent ${s.step}/3` : s.status}</span>
+      ${isDue ? '<span class="pill due">follow-up due</span>' : ''}
+    </div>
+    <div class="meta">${esc(meta)}</div>
+    ${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}
+    ${showMsg ? noWa : ''}
+    ${showMsg ? `<div class="msglabel">${STEP_LABEL[step]}${s.step > 0 && !isDue ? ` · next one on ${addDays(s.last, WAIT[s.step])}` : ''}</div>
+    <textarea dir="auto" data-step="${step}" aria-label="Message for ${esc(l.name)}">${esc(msg)}</textarea>
+    <div class="row">
+      ${wa}
+      <a class="btn${live.length ? '' : ' primary'}" target="_blank" rel="noopener" href="https://m.me/${encodeURIComponent(l.id)}" data-act="copy-open" data-id="${esc(l.id)}">Messenger (copies text)</a>
+      <button type="button" class="btn" data-act="copy" data-id="${esc(l.id)}">Copy</button>
+      <button type="button" class="btn primary" data-act="sent" data-id="${esc(l.id)}">Mark sent</button>
+    </div>` : ''}
+    <div class="row">
+      ${['replied', 'demo', 'trial', 'paid', 'lost'].map(x => `<button type="button" class="btn small" data-act="status" data-to="${x}" data-id="${esc(l.id)}" ${s.status === x ? 'aria-pressed="true" style="border-color:var(--brand)"' : ''}>${x === 'lost' ? 'Not interested' : x[0].toUpperCase() + x.slice(1)}</button>`).join('')}
+      ${s.status !== 'new' ? `<button type="button" class="btn small" data-act="reset" data-id="${esc(l.id)}">Reset</button>` : ''}
+      <input type="text" class="grow" placeholder="Notes (what they said, call time...)" value="${esc(s.notes)}" data-act="notes" data-id="${esc(l.id)}" aria-label="Notes for ${esc(l.name)}">
+    </div>
+    <div class="row links meta">
+      <a href="${esc(l.page)}" target="_blank" rel="noopener">Facebook page</a>
+      ${l.site ? `<a href="https://${esc(l.site.replace(/^https?:\/\//, ''))}" target="_blank" rel="noopener">${esc(l.site)}</a>` : ''}
+      ${s.hist.length ? `<span class="hist">${s.hist.map(h => `${h.d} ${h.a}`).join(' · ')}</span>` : ''}
+    </div>
+  </article>`;
+}
+
+function render() {
+  stats();
+  $('#nosave').hidden = canSave;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  const L = LEADS.filter(matches);
+  let html = '';
+  if (view === 'today') {
+    const dueL = L.filter(l => due(peek(l.id)));
+    const left = Math.max(0, DAILY - sentToday());
+    const fresh = L.filter(l => peek(l.id).status === 'new').slice(0, left);
+    html += `<h2>Follow-ups due (${dueL.length})</h2>` + (dueL.length ? dueL.map(card).join('') : '<p class="empty">No follow-up due today.</p>');
+    html += `<h2>New today (${fresh.length} of the ${left} left for today)</h2>` + (fresh.length ? fresh.map(card).join('') : `<p class="empty">${left ? 'No new lead left with these filters.' : 'Done for today: ' + DAILY + ' messages sent. More tomorrow, so WhatsApp does not flag your number.'}</p>`);
+  } else {
+    const pick = { new: s => s.status === 'new', contacted: s => s.status === 'contacted', hot: s => ['replied', 'demo', 'trial'].includes(s.status), paid: s => s.status === 'paid', all: () => true }[view];
+    const rows = L.filter(l => pick(peek(l.id)));
+    html = rows.length ? rows.map(card).join('') : '<p class="empty">Nothing here yet.</p>';
+  }
+  $('#list').innerHTML = html;
+}
+
+function log(id, a) { const s = st(id); s.hist.push({ d: today(), a }); }
+
+function textOf(id) { const ta = document.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`); return ta ? ta.value : ''; }
+async function copy(id) { try { await navigator.clipboard.writeText(textOf(id)); toast('Message copied'); } catch (e) { toast('Copy failed: select the text and copy it'); } }
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'copy') return copy(id);
+  if (act === 'copy-open') { copy(id); return; }
+  if (act === 'wa') { toast('Press send in WhatsApp, then "Mark sent" here'); return; }
+  const s = st(id);
+  if (act === 'sent') {
+    s.step = Math.min(3, s.step + 1); s.status = 'contacted'; s.last = today(); log(id, `sent ${s.step}/3`);
+    toast(s.step < 3 ? `Saved. Next message on ${addDays(s.last, WAIT[s.step])}` : 'Saved. That was the last follow-up');
+  }
+  if (act === 'status') { s.status = b.dataset.to; log(id, b.dataset.to); toast('Saved: ' + b.dataset.to); }
+  if (act === 'bad') { s.bad = [...new Set([...(s.bad || []), b.dataset.phone])]; log(id, `${b.dataset.phone} not on WhatsApp`); toast('Marked. Use Messenger or call instead'); }
+  if (act === 'reset') { if (!confirm('Reset this lead to "to contact"? Its history is cleared.')) return; delete state[id]; }
+  save(); render();
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.matches('textarea[data-step]')) {
+    const id = t.closest('.card').dataset.id; const s = st(id);
+    (s.draft || (s.draft = {}))[t.dataset.step] = t.value; save();
+    t.closest('.card').querySelectorAll('a.wa').forEach(a => { a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(t.value); });
+  }
+  if (t.matches('[data-act="notes"]')) { st(t.dataset.id).notes = t.value; save(); }
+  if (t.matches('#q')) render();
+});
+['#prio', '#waOnly'].forEach(s => $(s).addEventListener('change', render));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; render(); }));
+
+$('#export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `confirmi-outreach-${today()}.json`; a.click();
+});
+$('#import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { state = JSON.parse(await f.text()); save(); render(); toast('Backup loaded'); } catch (err) { toast('That file is not a backup'); }
+});
+
+$('#replies').innerHTML = REPLIES.map(([q, a]) => `<div class="reply"><b>${esc(q)}</b><p dir="auto">${esc(a)}</p><div><button type="button" class="btn small" data-copytext="${esc(a)}">Copy</button></div></div>`).join('');
+$('#replies').addEventListener('click', async (e) => { const b = e.target.closest('[data-copytext]'); if (b) { await navigator.clipboard.writeText(b.dataset.copytext); toast('Answer copied'); } });
+
+render();
+</script>
+</body>
+</html>

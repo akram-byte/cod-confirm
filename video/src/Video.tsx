@@ -57,16 +57,6 @@ export const makeVideo = (entries: Entry[], rate = 1) => {
   return { Comp, total };
 };
 
-export const AD: Entry[] = [
-  { id: "hook", voice: "ad-01", fallback: 3.4, C: S.Hook },
-  { id: "pain", voice: "ad-02", fallback: 4.6, C: S.Pain },
-  { id: "fake", voice: "ad-03", fallback: 4.6, C: S.Fake },
-  { id: "risky", voice: "ad-04", fallback: 3.8, C: S.Risky },
-  { id: "speed", voice: "ad-05", fallback: 3.6, C: S.Speed },
-  { id: "profit", voice: "ad-06", fallback: 4.2, C: S.Profit },
-  { id: "offer", voice: "ad-07", fallback: 4.6, tail: 1.2, C: S.Offer },
-];
-
 export const DEMO: Entry[] = [
   { id: "intro", voice: "demo-01", fallback: 3.6, C: S.TodayIntro },
   { id: "today", voice: "demo-02", fallback: 6, C: S.TodayTour },

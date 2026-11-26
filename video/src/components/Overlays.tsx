@@ -54,6 +54,29 @@ export const Highlight: React.FC<{ box: Box; at: number; until?: number; color?:
   );
 };
 
+/** Dims the screen except one element, with a thin ring around it. Follows the camera. */
+export const Spotlight: React.FC<{ box: Box; at: number; until: number; color?: string; pad?: number; dim?: number }> = ({
+  box, at, until, color = C.green, pad = 14, dim = 0.62,
+}) => {
+  const frame = useCurrentFrame();
+  const { toScreen, scale } = usePhone();
+  if (frame < at || frame > until) return null;
+  const o = Math.min(
+    interpolate(frame, [at, at + 10], [0, 1], { extrapolateRight: "clamp" }),
+    interpolate(frame, [until - 8, until], [1, 0], { extrapolateLeft: "clamp" }),
+  );
+  const a = toScreen(box.x - pad, box.y - pad);
+  return (
+    <div
+      style={{
+        position: "absolute", left: a.x, top: a.y, width: (box.w + pad * 2) * scale, height: (box.h + pad * 2) * scale,
+        borderRadius: 30 * scale, border: `3px solid ${color}`, opacity: o,
+        boxShadow: `0 0 0 4000px rgba(3,8,6,${dim}), 0 0 24px ${color}66`,
+      }}
+    />
+  );
+};
+
 /** A magnified piece of a screenshot that pops out of the phone. */
 export const Callout: React.FC<{
   src: string; box: Box; at: number; until?: number; zoom?: number; x?: number; y?: number; color?: string; label?: string; pad?: number;

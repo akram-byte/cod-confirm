@@ -78,6 +78,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Public `/landing` (no login): hero, order journey, confirm, risk, shipping, profit, phone, FAQ, closing
 - [x] App fragments rebuilt with the app components and sample data that adds up; Arabic + French, light + dark
 - [x] Order journey switch works by tap or keyboard with no JavaScript; contact button opens WhatsApp (`CONTACT_WHATSAPP`)
+- [x] Money-first rewrite: where sellers lose money, savings calculator (orders, return rate, return fee, ad cost), one app preview, price (14 days free, setup 5,000 DA free this week, 5,000 DA/month, guarantee); offer amounts in `src/app/landing/offer.ts`
 
 ## Messenger / WhatsApp orders (no API)
 - [x] Settings: copy-ready auto-reply with each active product's order link, plus Messenger/Instagram and WhatsApp Business setup steps

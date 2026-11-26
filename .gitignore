@@ -47,6 +47,8 @@ next-env.d.ts
 # sales lead lists (contact data)
 sales/*.csv
 sales/outreach.html
+sales/*.tsv
+sales/tracker.html
 
 # marketing video (Remotion)
 /video/node_modules

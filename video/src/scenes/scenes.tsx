@@ -208,9 +208,10 @@ export const Offer: React.FC<SceneProps> = ({ dur }) => {
       </div>
       <div style={{ position: "absolute", top: 860, width: 1080, textAlign: "center", direction: "rtl", fontFamily: FONT_AR, opacity: big, transform: `translateY(${(1 - big) * 60}px)` }}>
         <div style={{ fontSize: 150, fontWeight: 700, color: C.text, lineHeight: 1.1 }}>
-          7 أيام <span style={{ color: C.green }}>بلاش</span>
+          14 يوم <span style={{ color: C.green }}>بلاش</span>
         </div>
         <div style={{ fontSize: 54, fontWeight: 500, color: C.muted, marginTop: 20 }}>ونديرلك كلش أنا</div>
+        <div style={{ fontSize: 46, fontWeight: 600, color: C.text, marginTop: 18 }}>ما نقصش الريتور؟ <span style={{ color: C.green }}>ما تخلص والو</span></div>
       </div>
       <div style={{
         position: "absolute", top: 1330, direction: "rtl", fontFamily: FONT_AR, display: "flex", alignItems: "center", gap: 24,
