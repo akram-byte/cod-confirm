@@ -3,7 +3,8 @@ import { C, FONT_AR } from "../theme";
 
 /**
  * Big Arabic headline, word by word. Mark words: *green* ~red~ ^amber^.
- * Use "|" for a line break.
+ * Use "|" for a line break. Join words that must stay together with "_" (e.g. "ZR_Express"):
+ * each word animates on its own, so a two-word Latin name would otherwise come out in the wrong order.
  */
 export const Caption: React.FC<{
   text: string; at?: number; size?: number; y?: number; stagger?: number; until?: number; maxWidth?: number;
@@ -31,7 +32,7 @@ export const Caption: React.FC<{
           open = null;
         }
       }
-      return { w, color };
+      return { w: w.replace(/_/g, " "), color };
     }),
   );
   return (

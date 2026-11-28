@@ -100,13 +100,17 @@ def messages(name: str, product: str, ads: int, since: str, lang: str) -> list[s
         target = product or "votre boutique"
         return [
             f"Bonjour {name} 👋\n{seen}\n"
-            "Petite question : combien de commandes partent en fake ou reviennent en retour chaque mois ?\n"
-            "J'ai créé Confirmi pour les vendeurs en paiement à la livraison : confirmation en 1 clic (appel ou WhatsApp), "
-            "fausses commandes et clients à risque repérés avant l'envoi, envoi vers Yalidine et ZR en 1 clic.\n"
-            "14 jours gratuits, je l'installe pour vous. Si vos retours ne baissent pas, vous ne payez rien.\n"
-            "Je vous envoie une vidéo de 30 secondes ?",
+            "J'ai créé Confirmi pour les vendeurs en paiement à la livraison :\n"
+            "✅ Confirmation des commandes en 1 clic (appel ou WhatsApp)\n"
+            "🚫 Fausses commandes repérées avant l'envoi\n"
+            "⚠️ Clients qui ont déjà refusé un colis signalés\n"
+            "🚚 Envoi vers Yalidine ou ZR Express en 1 clic (suivi et étiquettes automatiques)\n"
+            "📦 Colis en échec rattrapés avant le retour\n"
+            "💰 Votre vrai bénéfice après pub, livraison et retours\n"
+            "🎁 14 jours gratuits, je l'installe pour vous. Si vos retours ne baissent pas, vous ne payez rien.\n"
+            "Je vous envoie une vidéo d'une minute ?",
             f"Bonjour {name}, je voulais juste m'assurer que mon message est bien arrivé 🙏\n"
-            f"Je peux vous envoyer une vidéo de 30 secondes qui montre Confirmi avec {target} : "
+            f"Je peux vous envoyer une vidéo d'une minute qui montre Confirmi avec {target} : "
             "les commandes confirmées et les fausses repérées avant l'envoi.",
             "Dernier message pour ne pas vous déranger 🙂\n"
             "Chaque colis retourné vous coûte la livraison et la pub payée pour la commande. "
@@ -118,13 +122,17 @@ def messages(name: str, product: str, ads: int, since: str, lang: str) -> list[s
     target = product or "متجرك"
     return [
         f"السلام عليكم {name} 👋\n{seen}\n"
-        "سؤال صغير: قداه من طلبية تروح fake ولا ترجع (retour) فالشهر؟\n"
-        "درت Confirmi للبائعين بالدفع عند الاستلام: يأكد الطلبيات بكليك (اتصال ولا واتساب)، "
-        "يكشف الطلبيات الفايك والزبائن لي رجعو طرود قبل، ويبعث لـ Yalidine و ZR بكليك.\n"
-        "14 يوم بلاش ونركبهولك أنا. وإذا ما نقصش الريتور ما تخلص والو.\n"
-        "نبعثلك فيديو قصير؟",
+        "درت Confirmi للبائعين بالدفع عند الاستلام:\n"
+        "✅ تأكيد الطلبيات بكليك (اتصال ولا واتساب)\n"
+        "🚫 يكشف الطلبيات الفايك قبل ما تبعث\n"
+        "⚠️ يعرّفلك الزبائن لي رجّعو طرود قبل\n"
+        "🚚 يبعث لـ Yalidine ولا ZR Express بكليك (رقم التتبع والـétiquette وحدهم)\n"
+        "📦 يلحّق الطرود لي فشل توصيلها قبل ما ترجع\n"
+        "💰 يوريلك الربح الحقيقي بعد الإشهار والتوصيل والريتور\n"
+        "🎁 14 يوم بلاش ونركبهولك أنا. وإذا ما نقصش الريتور ما تخلص والو.\n"
+        "نبعثلك فيديو دقيقة تشوف كيفاش يخدم؟",
         f"السلام عليكم {name}، غير نتأكد وصلتك رسالتي 🙏\n"
-        f"إذا تحب نبعثلك فيديو 30 ثانية تشوف فيه كيفاش Confirmi يأكد طلبيات {target} ويكشف الفايك قبل ما تبعث.",
+        f"إذا تحب نبعثلك فيديو دقيقة تشوف فيه كيفاش Confirmi يأكد طلبيات {target} ويكشف الفايك قبل ما تبعث.",
         "آخر رسالة مني باش ما نقلقكش 🙂\n"
         "كل طرد يرجع يخسرك التوصيل والإشهار اللي خلصتو على الطلبية. "
         "Confirmi تجربو 14 يوم بلاش، وإذا ما نقصش الريتور ما تخلص والو.\n"
@@ -185,6 +193,8 @@ def load_leads() -> list[dict]:
     for lead in out:
         lead["msgs"] = messages(lead["name"], lead["product"], lead["ads"], lead["since"], lead["lang"])
     out.sort(key=lambda l: (l["prio"], not l["phones"], -l["ads"], l["name"].lower()))
+    # Newest lead list first, so "New clients today" starts with the sellers found last.
+    out.sort(key=lambda l: l["list"], reverse=True)
     return out
 
 
@@ -194,6 +204,12 @@ def main() -> None:
     data = json.dumps(leads, ensure_ascii=False).replace("</", "<\\/")
     html = tpl.replace("__LEADS__", data).replace("__BUILT__", TODAY.isoformat())
     io.open(os.path.join(HERE, "tracker.html"), "w", encoding="utf-8", newline="\n").write(html)
+    # Phone copy, published as a private Claude artifact: the artifact adds its own <html>/<head>/<body>.
+    head = re.search(r"<head>(.*?)</head>", html, re.S).group(1)
+    head = re.sub(r"<meta[^>]*>\s*", "", head).strip()
+    body = re.search(r"<body>(.*)</body>", html, re.S).group(1).strip()
+    phone = '<meta name="claude:viewport-fit-sides" content="cover">\n' + head + "\n" + body + "\n"
+    io.open(os.path.join(HERE, "tracker-phone.html"), "w", encoding="utf-8", newline="\n").write(phone)
     counts = {p: sum(1 for l in leads if l["prio"] == p) for p in "ABC"}
     wa = sum(1 for l in leads if l["phones"])
     print(f"{len(leads)} leads ({counts['A']} A, {counts['B']} B, {counts['C']} C), {wa} with a WhatsApp number -> sales/tracker.html")

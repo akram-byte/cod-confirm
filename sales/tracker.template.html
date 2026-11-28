@@ -10,13 +10,19 @@
   --brand: #0a7a55; --brand-ink: #fff; --soft: #e3f3ec; --warn: #fff4d6; --warn-ink: #6b4e00;
   --bad: #c4242a; --bad-soft: #ffedea; --info: #e6eefc; --info-ink: #1d3f8a;
 }
-@media (prefers-color-scheme: dark) { :root {
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0b1412; --card: #13201d; --ink: #e8f1ee; --muted: #95ada6; --line: #22332e;
   --brand: #0c8a60; --soft: #16342a; --warn: #3a2f0f; --warn-ink: #f5d98a; --bad: #ff7a7f; --bad-soft: #3a1617;
   --info: #172642; --info-ink: #a9c3ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b1412; --card: #13201d; --ink: #e8f1ee; --muted: #95ada6; --line: #22332e;
+  --brand: #0c8a60; --soft: #16342a; --warn: #3a2f0f; --warn-ink: #f5d98a; --bad: #ff7a7f; --bad-soft: #3a1617;
+  --info: #172642; --info-ink: #a9c3ff; color-scheme: dark }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
-.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 80px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 20px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sync { font-size: 13px; color: var(--muted); }
+.sync.ok { color: var(--brand); }
 h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; }
 .sub { color: var(--muted); margin: 4px 0 0; }
 .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
@@ -63,12 +69,20 @@ details.help summary { cursor: pointer; font-weight: 600; }
 .toast { position: fixed; inset-inline: 0; bottom: 18px; margin: auto; width: fit-content; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
 .hist { font-size: 12px; color: var(--muted); }
+/* Phone: counters scroll sideways in one row, the WhatsApp button fills the width. */
+@media (max-width: 600px) {
+  .tabs { width: 100%; } .tabs button { flex: 1 1 auto; }
+  .bar input[type="search"] { flex: 1 1 100%; }
+  .stats { flex-wrap: nowrap; overflow-x: auto; margin: 12px 0; scrollbar-width: none; }
+  .stat { min-width: 84px; flex: 0 0 auto; padding: 8px 10px; } .stat b { font-size: 20px; } .stat span { white-space: nowrap; }
+  .btn.wa { flex: 1 1 100%; justify-content: center; padding: 11px 12px; font-size: 16px; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Confirmi outreach</h1>
-  <p class="sub">Leads built __BUILT__. You press send; this page remembers what you did (in this browser). Back it up with Export.</p>
+  <p class="sub">Leads built __BUILT__. You press send; this page remembers what you did. <span class="sync" id="sync">Saved in this browser only. Back it up with Export.</span></p>
 
   <p class="note" id="nosave" hidden>This browser blocks saving here, so your ticks are lost when you close the page. Open the file in Chrome or Edge, or use Export backup before closing.</p>
   <div class="stats" id="stats"></div>
@@ -80,7 +94,8 @@ details.help summary { cursor: pointer; font-weight: 600; }
 
   <div class="bar">
     <div class="tabs" role="group" aria-label="View">
-      <button type="button" data-view="today" aria-pressed="true">Today</button>
+      <button type="button" data-view="today" aria-pressed="true">New clients today</button>
+      <button type="button" data-view="due" aria-pressed="false">Follow-ups</button>
       <button type="button" data-view="new" aria-pressed="false">To contact</button>
       <button type="button" data-view="contacted" aria-pressed="false">Waiting</button>
       <button type="button" data-view="hot" aria-pressed="false">Replied / demo / trial</button>
@@ -109,7 +124,7 @@ const WAIT = [0, 2, 3, 7]; // days to wait after message 1, 2, 3
 const STEP_LABEL = ['First message', 'Follow-up 1 (day 2)', 'Follow-up 2 (day 5)'];
 const REPLIES = [
   ['"بشحال؟" / "Combien ?"', 'التجربة 14 يوم بلاش، ونركبهولك أنا. من بعد 5,000 دج فالشهر، والتركيب بلاش إذا بديت هاد السيمانة. وإذا ما نقصش الريتور في 14 يوم ما تخلص والو.'],
-  ['"Video?" / "نشوف كيفاش"', 'نبعثلك ضرك فيديو 30 ثانية 👇\n(Send the demo video, then:) تحب نركبهولك اليوم بمنتوجاتك؟ تبعثلي غير الأسامي والأسعار.'],
+  ['"Video?" / "نشوف كيفاش"', 'نبعثلك ضرك فيديو دقيقة 👇\n(Send the demo video, then:) تحب نركبهولك اليوم بمنتوجاتك؟ تبعثلي غير الأسامي والأسعار.'],
   ['"Excel yekfi" / "J\'ai Excel"', 'Excel ما يقولكش بلي هاد الرقم رجّع جوج طرود الشهر اللي فات، وما يفكركش تعاود تعيط على 6 تاع العشية. جربو 14 يوم بلاش وقارن الريتور.'],
   ['"Ghali" / "Trop cher"', 'قارنو مع شهر ريتور: كل طرد يرجع يخسرك التوصيل والإشهار. إذا وفّرلك 5 طرود فالشهر راهو خلّص روحو. وفي التجربة ما تخلص والو إذا ما نقصش.'],
   ['"Machi dork" / "Pas maintenant"', 'ماشي مشكل 🙏 نهار ما تحب، ابعثلي «نحب نجرب» ونركبهولك في 24 ساعة.'],
@@ -119,7 +134,53 @@ const REPLIES = [
 let state = {};
 let canSave = true;
 try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; canSave = false; }
-const save = () => { if (!canSave) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { canSave = false; render(); } };
+const save = () => {
+  if (canSave) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { canSave = false; } }
+  queuePush();
+};
+
+// When this page is opened as a Claude artifact, progress is also kept in your account,
+// so the phone and the computer show the same ticks.
+let remote = null, writing = false, again = false, pushTimer = 0;
+function setSync(text, ok) { const el = $('#sync'); el.textContent = text; el.classList.toggle('ok', !!ok); }
+function queuePush() { if (!remote) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, 700); }
+async function push() {
+  if (!remote) return;
+  if (writing) { again = true; return; }
+  writing = true;
+  try { await remote.set({ state: JSON.parse(JSON.stringify(state)) }); setSync('Saved to your account', true); }
+  catch (e) { setSync('Could not save to your account (' + (e && e.code || 'error') + '). Your ticks stay on this device for now.'); }
+  writing = false;
+  if (again) { again = false; push(); }
+}
+async function connect() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  $('#export').hidden = true;
+  setSync('Connecting to your account…');
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  const id = user ? await user.id() : null;
+  if (!db || !id) { setSync('Saved on this device only.'); return; }
+  const ref = db.doc('data/users/' + id + '/outreach');
+  let first = true;
+  const slow = setTimeout(() => setSync('Your account is not answering yet. Ticks are kept on this device.'), 10000);
+  ref.onSnapshot((snap) => {
+    if (!snap.metadata.fromCache) clearTimeout(slow);
+    const d = snap.exists ? snap.data() : null;
+    if (d && d.state && !snap.metadata.hasPendingWrites) {
+      if (JSON.stringify(d.state) !== JSON.stringify(state)) {
+        state = JSON.parse(JSON.stringify(d.state));
+        const busy = document.activeElement && document.activeElement.matches('textarea, input[type="text"], input[type="search"]');
+        if (!busy) render();
+      }
+    }
+    if (first && !snap.metadata.fromCache) {
+      first = false;
+      remote = ref;
+      if (!snap.exists && Object.keys(state).length) push(); // first visit: keep what this device already had
+      setSync('Saved to your account', true);
+    }
+  }, (e) => { clearTimeout(slow); remote = null; setSync('Saving to your account stopped (' + e.code + '). Ticks are kept on this device.'); });
+}
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const st = (id) => state[id] || (state[id] = { status: 'new', step: 0, last: '', notes: '', hist: [] });
@@ -200,16 +261,18 @@ function card(l) {
 
 function render() {
   stats();
-  $('#nosave').hidden = canSave;
+  $('#nosave').hidden = canSave || !!remote || !!window.claude;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   const L = LEADS.filter(matches);
   let html = '';
-  if (view === 'today') {
+  if (view === 'due') {
     const dueL = L.filter(l => due(peek(l.id)));
+    html = `<h2>Follow-ups due (${dueL.length})</h2>` + (dueL.length ? dueL.map(card).join('') : '<p class="empty">No follow-up due today.</p>');
+  } else if (view === 'today') {
+    // Only sellers never contacted, newest lead list first (the build script sorts them).
     const left = Math.max(0, DAILY - sentToday());
     const fresh = L.filter(l => peek(l.id).status === 'new').slice(0, left);
-    html += `<h2>Follow-ups due (${dueL.length})</h2>` + (dueL.length ? dueL.map(card).join('') : '<p class="empty">No follow-up due today.</p>');
-    html += `<h2>New today (${fresh.length} of the ${left} left for today)</h2>` + (fresh.length ? fresh.map(card).join('') : `<p class="empty">${left ? 'No new lead left with these filters.' : 'Done for today: ' + DAILY + ' messages sent. More tomorrow, so WhatsApp does not flag your number.'}</p>`);
+    html += `<h2>New clients today (${fresh.length} of the ${left} left for today)</h2>` + (fresh.length ? fresh.map(card).join('') : `<p class="empty">${left ? 'No new lead left with these filters.' : 'Done for today: ' + DAILY + ' messages sent. More tomorrow, so WhatsApp does not flag your number.'}</p>`);
   } else {
     const pick = { new: s => s.status === 'new', contacted: s => s.status === 'contacted', hot: s => ['replied', 'demo', 'trial'].includes(s.status), paid: s => s.status === 'paid', all: () => true }[view];
     const rows = L.filter(l => pick(peek(l.id)));
@@ -221,7 +284,10 @@ function render() {
 function log(id, a) { const s = st(id); s.hist.push({ d: today(), a }); }
 
 function textOf(id) { const ta = document.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`); return ta ? ta.value : ''; }
-async function copy(id) { try { await navigator.clipboard.writeText(textOf(id)); toast('Message copied'); } catch (e) { toast('Copy failed: select the text and copy it'); } }
+async function copy(id) {
+  try { await navigator.clipboard.writeText(textOf(id)); toast('Message copied'); }
+  catch (e) { const ta = document.querySelector(`.card[data-id="${CSS.escape(id)}"] textarea`); if (ta) { ta.focus(); ta.select(); } toast('Text selected: copy it, then paste in the chat'); }
+}
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -236,7 +302,11 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'status') { s.status = b.dataset.to; log(id, b.dataset.to); toast('Saved: ' + b.dataset.to); }
   if (act === 'bad') { s.bad = [...new Set([...(s.bad || []), b.dataset.phone])]; log(id, `${b.dataset.phone} not on WhatsApp`); toast('Marked. Use Messenger or call instead'); }
-  if (act === 'reset') { if (!confirm('Reset this lead to "to contact"? Its history is cleared.')) return; delete state[id]; }
+  if (act === 'reset') {
+    // Pages inside Claude cannot show confirm(): ask with a second tap instead.
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to reset'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Reset'; }, 3000); return; }
+    delete state[id];
+  }
   save(); render();
 });
 
@@ -261,6 +331,7 @@ $('#import').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try { state = JSON.parse(await f.text()); save(); render(); toast('Backup loaded'); } catch (err) { toast('That file is not a backup'); }
 });
+connect();
 
 $('#replies').innerHTML = REPLIES.map(([q, a]) => `<div class="reply"><b>${esc(q)}</b><p dir="auto">${esc(a)}</p><div><button type="button" class="btn small" data-copytext="${esc(a)}">Copy</button></div></div>`).join('');
 $('#replies').addEventListener('click', async (e) => { const b = e.target.closest('[data-copytext]'); if (b) { await navigator.clipboard.writeText(b.dataset.copytext); toast('Answer copied'); } });

@@ -16,13 +16,13 @@ const SCENES = { hook: 135, brand: 105, confirm: 165, protect: 165, delivery: 16
 const TRANSITION = 15;
 export const AD_FRAMES = Object.values(SCENES).reduce((a, b) => a + b, 0) - TRANSITION * (Object.keys(SCENES).length - 1);
 
-const ease = Easing.bezier(0.16, 1, 0.3, 1); // fast start, long soft landing
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+export const ease = Easing.bezier(0.16, 1, 0.3, 1); // fast start, long soft landing
+export const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 /** 0 → 1 between `start` and `start + dur`, eased. */
-const p = (f: number, start: number, dur = 20) => interpolate(f, [start, start + dur], [0, 1], { ...clamp, easing: ease });
+export const p = (f: number, start: number, dur = 20) => interpolate(f, [start, start + dur], [0, 1], { ...clamp, easing: ease });
 /** 0 → 1 → 0: a short press. */
-const press = (f: number, at: number) => interpolate(f, [at - 3, at + 1, at + 9], [0, 1, 0], clamp);
-const fmt = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
+export const press = (f: number, at: number) => interpolate(f, [at - 3, at + 1, at + 9], [0, 1, 0], clamp);
+export const fmt = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
 
 // ───────────────────────────── transition: soft push with blur
 
@@ -43,19 +43,19 @@ const timing = linearTiming({ durationInFrames: TRANSITION, easing: Easing.bezie
 
 // ───────────────────────────── shared pieces
 
-const G: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.green }}>{children}</span>;
-const R: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.red }}>{children}</span>;
-const A: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.amber }}>{children}</span>;
+export const G: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.green }}>{children}</span>;
+export const R: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.red }}>{children}</span>;
+export const A: React.FC<{ children: ReactNode }> = ({ children }) => <span style={{ color: C.amber }}>{children}</span>;
 
 /** An amount the way the app shows it: number on the left, د.ج on the right. */
-const Money: React.FC<{ n: number; sign?: "−" | "+"; style?: CSSProperties }> = ({ n, sign, style }) => (
+export const Money: React.FC<{ n: number; sign?: "−" | "+"; style?: CSSProperties }> = ({ n, sign, style }) => (
   <span style={{ direction: "ltr", unicodeBidi: "isolate", fontFamily: FONT, fontWeight: 800, whiteSpace: "nowrap", ...style }}>
     {sign}{fmt(n)} <span style={{ fontFamily: FONT_AR, fontWeight: 700 }}>د.ج</span>
   </span>
 );
 
 /** Title lines rising out of a mask, one after the other. */
-const Headline: React.FC<{ lines: ReactNode[]; at?: number; top?: number; size?: number }> = ({ lines, at = 3, top = 250, size = 86 }) => {
+export const Headline: React.FC<{ lines: ReactNode[]; at?: number; top?: number; size?: number }> = ({ lines, at = 3, top = 250, size = 86 }) => {
   const f = useCurrentFrame();
   return (
     <div style={{ position: "absolute", top, width: 1080, textAlign: "center", direction: "rtl", fontFamily: FONT_AR, fontWeight: 700, fontSize: size, lineHeight: 1.3, color: C.text }}>
@@ -71,7 +71,7 @@ const Headline: React.FC<{ lines: ReactNode[]; at?: number; top?: number; size?:
   );
 };
 
-const Pill: React.FC<{ color: string; children: ReactNode; style?: CSSProperties }> = ({ color, children, style }) => (
+export const Pill: React.FC<{ color: string; children: ReactNode; style?: CSSProperties }> = ({ color, children, style }) => (
   <span style={{
     display: "inline-flex", alignItems: "center", gap: 10, padding: "10px 22px", borderRadius: 99, fontSize: 30, fontWeight: 600,
     color, background: `${color}1f`, border: `2px solid ${color}55`, whiteSpace: "nowrap", ...style,
@@ -80,7 +80,7 @@ const Pill: React.FC<{ color: string; children: ReactNode; style?: CSSProperties
   </span>
 );
 
-const Card: React.FC<{ children: ReactNode; style?: CSSProperties }> = ({ children, style }) => (
+export const Card: React.FC<{ children: ReactNode; style?: CSSProperties }> = ({ children, style }) => (
   <div style={{
     background: "#0f1914", border: "2px solid rgba(255,255,255,0.09)", borderRadius: 40, padding: "32px 36px",
     boxShadow: "0 50px 100px rgba(0,0,0,0.55)", direction: "rtl", fontFamily: FONT_AR, color: C.text, boxSizing: "border-box", ...style,
@@ -140,7 +140,7 @@ const Phone3D: React.FC<{
   );
 };
 
-const Glow: React.FC<{ x: number; y: number; size: number; color: string; strength?: number }> = ({ x, y, size, color, strength = 0.35 }) => (
+export const Glow: React.FC<{ x: number; y: number; size: number; color: string; strength?: number }> = ({ x, y, size, color, strength = 0.35 }) => (
   <div style={{
     position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: "50%",
     background: `radial-gradient(circle, ${color}, transparent 65%)`, opacity: strength,
@@ -149,9 +149,9 @@ const Glow: React.FC<{ x: number; y: number; size: number; color: string; streng
 
 // ───────────────────────────── 1. hook: what returns cost
 
-const Hook: React.FC = () => {
+export const Hook: React.FC = () => {
   const f = useCurrentFrame();
-  const count = interpolate(f, [46, 104], [0, 110000], { ...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1) });
+  const count = interpolate(f, [46, 104], [0, 150000], { ...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1) });
   return (
     <AbsoluteFill>
       <Glow x={540} y={1260} size={1300} color={C.red} strength={0.22 * p(f, 40, 40)} />
@@ -186,7 +186,7 @@ const Hook: React.FC = () => {
 
 // ───────────────────────────── 2. brand
 
-const Brand: React.FC = () => {
+export const Brand: React.FC = () => {
   const f = useCurrentFrame();
   const icon = p(f, 2, 28);
   const word = p(f, 12, 30);
@@ -405,7 +405,7 @@ const LEDGER = [
   { at: 46, label: "الطرود الراجعة", n: 15600, sign: "−" as const },
 ];
 
-const Profit: React.FC = () => {
+export const Profit: React.FC = () => {
   const f = useCurrentFrame();
   const left = LEDGER.reduce((sum, r) => sum + (r.sign === "+" ? r.n : -r.n) * p(f, r.at, 16), 0);
   const final = p(f, 62, 20);

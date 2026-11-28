@@ -3,7 +3,7 @@ import { Ad, AD_FRAMES } from "./ad/Ad";
 import { DEMO, makeVideo } from "./Video";
 import { FPS, H, W } from "./theme";
 
-const demo = makeVideo(DEMO);
+const demo = makeVideo(DEMO, 1, "audio/music-demo.wav");
 
 export const Root: React.FC = () => (
   <>

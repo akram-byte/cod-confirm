@@ -128,3 +128,28 @@ export const union = (...bs: Box[]): Box => {
   const y = Math.min(...bs.map((b) => b.y));
   return { x, y, w: Math.max(...bs.map((b) => b.x + b.w)) - x, h: Math.max(...bs.map((b) => b.y + b.h)) - y };
 };
+
+/**
+ * Paints over a bit of a screenshot with new text (e.g. the demo courier's "Démo" → "Yalidine").
+ * Box and fontSize are in screenshot pixels; it follows the camera like the other overlays.
+ */
+export const Patch: React.FC<{
+  box: Box; text: React.ReactNode; bg: string; dir?: "ltr" | "rtl"; gap?: number; color: string; fontSize: number; at?: number;
+  weight?: number; align?: "left" | "center" | "right"; radius?: number; font?: string; until?: number;
+}> = ({ box, text, bg, color, fontSize, at = 0, until = 99999, weight = 500, align = "right", radius = 0, font, dir = "ltr", gap = 0 }) => {
+  const frame = useCurrentFrame();
+  const { toScreen, scale } = usePhone();
+  if (frame < at || frame > until) return null;
+  const a = toScreen(box.x, box.y);
+  return (
+    <div
+      style={{
+        position: "absolute", left: a.x, top: a.y, width: box.w * scale, height: box.h * scale, background: bg, borderRadius: radius * scale,
+        color, fontSize: fontSize * scale, fontWeight: weight, fontFamily: font, display: "flex", alignItems: "center",
+        justifyContent: align === "right" ? "flex-end" : align === "left" ? "flex-start" : "center", direction: dir, whiteSpace: "nowrap", gap: gap * scale,
+      }}
+    >
+      {text}
+    </div>
+  );
+};

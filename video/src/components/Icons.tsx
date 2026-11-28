@@ -50,3 +50,9 @@ export const IconTruck = ({ size = 56, color = "currentColor" }) =>
     <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
     <circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" />
   </>);
+
+export const IconSend = ({ size = 56, color = "currentColor" }) =>
+  base(size, color, <>
+    <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.497.497 0 0 0-.63-.63l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+    <path d="m21.854 2.147-10.94 10.939" />
+  </>);

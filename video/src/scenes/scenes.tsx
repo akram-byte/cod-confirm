@@ -1,9 +1,9 @@
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, FONT, FONT_AR } from "../theme";
 import { Phone } from "../components/Phone";
-import { Callout, Highlight, Tap, union, type Box } from "../components/Overlays";
+import { Callout, Highlight, Patch, Tap, union, type Box } from "../components/Overlays";
 import { Caption, Kicker } from "../components/Caption";
-import { IconBag, IconMessage, IconPhoneMissed, IconReturn, IconX } from "../components/Icons";
+import { IconBag, IconPhoneMissed, IconReturn, IconSend, IconX } from "../components/Icons";
 import boxesJson from "../../public/shots/boxes.json";
 
 const B = boxesJson as unknown as Record<string, Record<string, Box>>;
@@ -198,8 +198,7 @@ export const Offer: React.FC<SceneProps> = ({ dur }) => {
   const { fps } = useVideoConfig();
   const logo = spring({ frame: f, fps, config: { damping: 12 } });
   const big = spring({ frame: f - at(dur, 0.15), fps, config: { damping: 13 } });
-  const btn = spring({ frame: f - at(dur, 0.42), fps, config: { damping: 12 } });
-  const pulse = 1 + Math.max(0, Math.sin((f - at(dur, 0.5)) / 6)) * 0.04 * (f > at(dur, 0.5) ? 1 : 0);
+  const foot = spring({ frame: f - at(dur, 0.42), fps, config: { damping: 12 } });
   return (
     <AbsoluteFill style={{ alignItems: "center" }}>
       <div style={{ position: "absolute", top: 330, display: "flex", flexDirection: "column", alignItems: "center", gap: 40, opacity: logo, transform: `scale(${interpolate(logo, [0, 1], [0.7, 1])})` }}>
@@ -213,15 +212,7 @@ export const Offer: React.FC<SceneProps> = ({ dur }) => {
         <div style={{ fontSize: 54, fontWeight: 500, color: C.muted, marginTop: 20 }}>ونديرلك كلش أنا</div>
         <div style={{ fontSize: 46, fontWeight: 600, color: C.text, marginTop: 18 }}>ما نقصش الريتور؟ <span style={{ color: C.green }}>ما تخلص والو</span></div>
       </div>
-      <div style={{
-        position: "absolute", top: 1330, direction: "rtl", fontFamily: FONT_AR, display: "flex", alignItems: "center", gap: 24,
-        padding: "34px 60px", borderRadius: 99, background: C.green, color: "#04130c", fontSize: 58, fontWeight: 700,
-        boxShadow: `0 30px 80px ${C.green}66`, opacity: btn, transform: `scale(${interpolate(btn, [0, 1], [0.6, 1]) * pulse})`,
-      }}>
-        <IconMessage size={60} color="#04130c" />
-        ابعثلي: «نحب نجرب»
-      </div>
-      <div style={{ position: "absolute", top: 1580, fontFamily: FONT_AR, fontSize: 38, color: C.muted, direction: "rtl", opacity: btn }}>
+      <div style={{ position: "absolute", top: 1330, fontFamily: FONT_AR, fontSize: 38, color: C.muted, direction: "rtl", opacity: foot, transform: `translateY(${(1 - foot) * 30}px)` }}>
         للي يبيع بالدفع عند الاستلام فالدزاير
       </div>
     </AbsoluteFill>
@@ -274,15 +265,28 @@ export const OrderForm: React.FC<SceneProps> = ({ dur }) => {
   );
 };
 
+/** Tracking numbers on the "on the road" screenshot (taken with the demo courier). */
+const TRACKS = [
+  { y: 1678, text: "YAL-48291736" },
+  { y: 2152, text: "YAL-48291742" },
+];
+
 export const Delivery: React.FC<SceneProps> = ({ dur }) => {
   const d = B["delivery-selected"];
   const r = B["delivery-onroad"];
   const sw = at(dur, 0.5);
   return (
     <AbsoluteFill>
-      <Caption text="*كليك وحدة*|لشركة التوصيل" at={0} until={sw} y={200} size={88} />
-      <Caption text="ورقم التتبع|*يرجعلك وحدو*" at={sw + 7} y={200} size={88} />
+      <Kicker text="Yalidine · ZR Express" at={0} y={120} />
+      <Caption text="*كليك وحدة*|والطلبيات عند شركة التوصيل" at={2} until={sw} y={210} size={80} />
+      <Caption text="ورقم التتبع|*يرجعلك وحدو*" at={sw + 7} y={210} size={88} />
       <Phone screens={[{ src: "delivery-selected", from: 0 }, { src: "delivery-onroad", from: sw, enter: "fade" }]}>
+        {/* the screenshots were taken with the demo courier: show the seller's real one */}
+        <Patch box={d.send} until={sw + 12} bg={C.green} color="#04130c" fontSize={34} weight={600} radius={12} align="center" dir="rtl" gap={12} font={FONT_AR}
+          text={<><IconSend size={18} color="#04130c" /> إرسال إلى <span style={{ fontFamily: FONT }}>Yalidine</span></>} />
+        {TRACKS.map((t) => (
+          <Patch key={t.y} at={sw} box={{ x: 520, y: t.y, w: 485, h: 52 }} bg="#141716" color="#f2f7f4" fontSize={42} font={FONT} text={t.text} />
+        ))}
         <Highlight box={d.send} at={at(dur, 0.12)} until={sw - 4} pad={10} />
         <Tap box={d.send} at={at(dur, 0.34)} />
         <Highlight box={r.tracking} at={sw + 10} pad={14} />

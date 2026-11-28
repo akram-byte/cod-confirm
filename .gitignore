@@ -49,9 +49,12 @@ sales/*.csv
 sales/outreach.html
 sales/*.tsv
 sales/tracker.html
+sales/tracker-phone.html
 
 # marketing video (Remotion)
 /video/node_modules
 /video/out
 /video/public/shots
 /video/public/voice/
+video/.render-tmp/
+video/public/audio/music-demo.wav

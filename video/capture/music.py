@@ -1,6 +1,7 @@
 """Music bed for the ad, made from scratch (no samples, nothing to license). No sound effects.
 
-Run:  python capture/music.py
+Run:  python capture/music.py         (ad: public/audio/music.wav)
+      python capture/music.py demo    (demo: public/audio/music-demo.wav)
 Writes public/audio/music.wav: 120 BPM (one beat = 15 frames, one bar = 60 frames at 30 fps).
 Quiet, filtered intro under the hook; the beat drops at 4 s when the Confirmi logo lands.
 To use your own track instead, put it at public/audio/track.mp3: the ad picks it up.
@@ -208,5 +209,15 @@ def write(name: str, x: np.ndarray, peak: float = 0.89) -> None:
     print(f"{name}: {len(x) / SR:.2f}s")
 
 
+# The demo video (src/Video.tsx DEMO, about 82 s, no voice): the beat drops when the Confirmi logo
+# appears (10 s), the arpeggio joins on the app tour (20 s), the kick drops out for the offer (76 s).
+DEMO = {"LENGTH": 82.0, "DROP": 10.0, "LIFT": 20.0, "OFFER": 76.0, "END": 80.0}
+
 if __name__ == "__main__":
-    write("music.wav", song())
+    import sys
+
+    if sys.argv[1:] == ["demo"]:
+        globals().update(DEMO)
+        write("music-demo.wav", song())
+    else:
+        write("music.wav", song())

@@ -4,8 +4,10 @@ import { C, FONT } from "./theme";
 import { layout, type SceneDef } from "./timeline";
 import voice from "./voice.json";
 import * as S from "./scenes/scenes";
+import { Couriers, Tracking } from "./scenes/couriers";
+import * as Ad from "./ad/Ad";
 
-type Entry = SceneDef & { C: React.FC<S.SceneProps> };
+type Entry = SceneDef & { C: React.FC<S.SceneProps>; noMark?: boolean };
 
 const OVERLAP = 8;
 
@@ -27,7 +29,8 @@ const Watermark: React.FC = () => (
 
 const MUSIC = (voice as Record<string, { file: string }>)._music;
 
-export const makeVideo = (entries: Entry[], rate = 1) => {
+/** music: a track in public/ played under the whole video (the demo has no voice). */
+export const makeVideo = (entries: Entry[], rate = 1, music?: string) => {
   const { timed, total } = layout(entries, OVERLAP, rate);
   const Comp: React.FC = () => (
     <AbsoluteFill style={{ background: C.bg }}>
@@ -39,13 +42,19 @@ export const makeVideo = (entries: Entry[], rate = 1) => {
           <Sequence key={t.id} from={t.from} durationInFrames={t.dur} name={t.id}>
             <FadeIn dur={t.dur} first={i === 0} last={isLast}>
               <E dur={t.dur} />
-              {i > 0 && !isLast && <Watermark />}
+              {i > 0 && !isLast && !entries[i].noMark && <Watermark />}
             </FadeIn>
             {t.audio && <Audio src={staticFile(t.audio)} playbackRate={t.rate} />}
           </Sequence>
         );
       })}
-      {MUSIC && (
+      {music && (
+        <Audio
+          src={staticFile(music)}
+          volume={(f) => interpolate(f, [0, 10, total - 45, total], [0, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+        />
+      )}
+      {!music && MUSIC && (
         <Audio
           src={staticFile(MUSIC.file)}
           loop
@@ -57,15 +66,24 @@ export const makeVideo = (entries: Entry[], rate = 1) => {
   return { Comp, total };
 };
 
+/**
+ * The demo sent to sellers in DMs: no voice, one music bed (public/audio/music-demo.wav, made by
+ * `python capture/music.py demo`). Scene lengths are fixed here.
+ * If you change them, update DEMO in capture/music.py too (beat drop on "brand", calm ending on "offer").
+ */
 export const DEMO: Entry[] = [
-  { id: "intro", voice: "demo-01", fallback: 3.6, C: S.TodayIntro },
-  { id: "today", voice: "demo-02", fallback: 6, C: S.TodayTour },
-  { id: "form", voice: "demo-03", fallback: 7, C: S.OrderForm },
-  { id: "fake", voice: "demo-04", fallback: 7, C: (p) => <S.Fake {...p} caption="تعمّرت في *4* ثواني|ومن ^نفس^ التيليفون" /> },
-  { id: "risky", voice: "demo-05", fallback: 5.5, C: (p) => <S.Risky {...p} caption="رجّع طرد من قبل|تعرفها *قبل ما تبعث*" /> },
-  { id: "speed", voice: "demo-06", fallback: 6, C: S.Speed },
-  { id: "delivery", voice: "demo-07", fallback: 6.5, C: S.Delivery },
-  { id: "rescue", voice: "demo-08", fallback: 7, C: S.Rescue },
-  { id: "profit", voice: "demo-09", fallback: 5.5, C: S.Profit },
-  { id: "offer", voice: "demo-10", fallback: 4.5, tail: 1.2, C: S.Offer },
+  { id: "pain", voice: "-", fallback: 5, C: S.Pain },
+  { id: "loss", voice: "-", fallback: 5, C: () => <Ad.Hook /> },
+  { id: "brand", voice: "-", fallback: 4, noMark: true, C: () => <Ad.Brand /> },
+  { id: "today", voice: "-", fallback: 6, C: S.TodayTour },
+  { id: "form", voice: "-", fallback: 6.5, C: S.OrderForm },
+  { id: "fake", voice: "-", fallback: 6.5, C: (p) => <S.Fake {...p} caption="تعمّرت في *4* ثواني|ومن ^نفس^ التيليفون" /> },
+  { id: "risky", voice: "-", fallback: 5.5, C: (p) => <S.Risky {...p} caption="رجّع طرد من قبل|تعرفها *قبل ما تبعث*" /> },
+  { id: "speed", voice: "-", fallback: 6, C: S.Speed },
+  { id: "delivery", voice: "-", fallback: 6, C: S.Delivery },
+  { id: "couriers", voice: "-", fallback: 7.6, C: Couriers },
+  { id: "tracking", voice: "-", fallback: 6.6, C: Tracking },
+  { id: "rescue", voice: "-", fallback: 6, C: S.Rescue },
+  { id: "profit", voice: "-", fallback: 5, C: () => <Ad.Profit /> },
+  { id: "offer", voice: "-", fallback: 6, C: S.Offer },
 ];
