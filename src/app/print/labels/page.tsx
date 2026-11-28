@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/format";
 import { formatDZD } from "@/lib/money";
 import { trackPath } from "@/lib/tracking";
 import { getDictionary, getLocale } from "@/i18n/server";
-import { PrintButton } from "./print-button";
+import { FitSheets, PrintButton } from "./print-button";
 
 /*
  * Shipping labels filled with each order's data, 4 per A4 sheet, for parcels that
@@ -94,6 +94,7 @@ export default async function PrintLabelsPage({ searchParams }: PageProps<"/prin
         @media print { html, body { background: #fff !important; } .no-print { display: none !important; } }
         .sheet { width: 210mm; height: 297mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: #fff; position: relative; break-after: page; }
         .sheet:last-child { break-after: auto; }
+        @media screen { .sheet { zoom: var(--sheet-zoom, 1); } }
         .sheet::before, .sheet::after { content: ""; position: absolute; border: 0 dashed #9ca3af; }
         .sheet::before { left: 50%; top: 0; bottom: 0; border-left-width: 0.3mm; }
         .sheet::after { top: 50%; left: 0; right: 0; border-top-width: 0.3mm; }
@@ -103,6 +104,7 @@ export default async function PrintLabelsPage({ searchParams }: PageProps<"/prin
         <p className="text-sm text-neutral-700">{s.hint}</p>
         <PrintButton label={s.print} />
       </div>
+      <FitSheets />
 
       {labels.length === 0 && <p className="no-print mx-auto max-w-[210mm] px-2 text-sm">{t.courier.labelsNone}</p>}
 
