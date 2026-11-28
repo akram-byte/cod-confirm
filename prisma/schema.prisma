@@ -1,4 +1,4 @@
-// COD Confirm — database schema.
+// Confirmi — database schema.
 // Money is always stored as integers in DZD.
 // Wilayas and communes live in src/data/algeria.json (not in the database).
 

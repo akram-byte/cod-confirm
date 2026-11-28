@@ -58,6 +58,8 @@ export function DeliveryTable({ tab, rows, total, courier }: { tab: Tab; rows: D
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const allSelected = rows.length > 0 && selected.size === rows.length;
   const editableTracking = tab === "CONFIRMED" || tab === "SHIPPED";
+  // Print labels: the ticked parcels that have one, or every parcel on the road when none is ticked.
+  const labelIds = tab === "SHIPPED" ? rows.filter((r) => r.labelUrl && (selected.size === 0 || selected.has(r.id))).map((r) => r.id) : [];
   const pickDesk = !!courier && tab === "CONFIRMED";
 
   const moveLabel = (m: Move) =>
@@ -182,6 +184,18 @@ export function DeliveryTable({ tab, rows, total, courier }: { tab: Tab; rows: D
                 {t.courier.refresh}
               </Button>
             </>
+          )}
+          {labelIds.length > 0 && (
+            <a
+              href={`/delivery/labels?ids=${labelIds.join(",")}`}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ size: "sm", variant: "outline" })}
+              title={t.courier.printLabelsHint}
+            >
+              <Printer className="size-4" />
+              {fill(t.courier.printLabels, { count: labelIds.length })}
+            </a>
           )}
           {courier && tab === "CONFIRMED" && selected.size > 0 && (
             <Button size="sm" disabled={pending} onClick={sendToCourier}>

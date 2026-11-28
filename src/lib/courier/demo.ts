@@ -30,7 +30,8 @@ export const demoCourier: Courier = {
         return { orderId: p.orderId, ok: false, message: "Adresse manquante" };
       }
       const tracking = `DEMO-${Date.now().toString(36).toUpperCase()}${hash(p.orderId) % 1000}`;
-      return { orderId: p.orderId, ok: true, tracking, labelUrl: null };
+      // One sample label (quarter of A4) so "Print labels" can be shown without an account.
+      return { orderId: p.orderId, ok: true, tracking, labelUrl: "/demo-label.pdf" };
     });
   },
 

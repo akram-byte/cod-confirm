@@ -1,4 +1,4 @@
-# COD Confirm — Build Plan
+# Confirmi — Build Plan
 
 Target: **v1 in about 5–7 days** (2–3 hours a day). Read `CONTEXT.md` first.
 Tick boxes as work is finished. Each phase should end working and tested.
@@ -53,7 +53,8 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Yalidine adapter: create parcels, read statuses, stop desks, wilaya/commune name matching
 - [x] Delivery page: "Send to courier" bulk action, desk picker, courier status + label, refresh button
 - [x] Statuses refresh in the background (max every 10 min); Delivered / Returned closed automatically
-- [ ] Live test with a real Yalidine account (first client): run Settings → Courier → Check connection first
+- [x] Print labels: one button on Delivery → On the road joins the courier labels into one PDF (small labels 4 per A4 with cut lines); demo courier has a sample label
+- [ ] Live test with a real Yalidine account (first client): run Settings → Courier → Check connection first; check a real label prints well in "Print labels"
 
 ## Phase 8 — Ad pixels (v2)
 - [x] Meta + TikTok Pixel IDs in Settings (validated, empty = off)
@@ -104,7 +105,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Private tracking link per order (`/track/<token>`, random token; no name, phone or address on the page)
 - [x] Steps received → confirmed → on the way → delivered, with messages for no answer, call-back, failed delivery, cancelled, returned (Arabic + French)
 - [x] `{track}` in WhatsApp messages; the delivery-day reminder sends it
-- [ ] Check in the browser: "Track my order" button on the thank-you page, copy-link card on the order page (built and type-checked)
+- [x] Checked in the browser: "Track my order" button on the thank-you page, copy-link card on the order page
 
 ## Later (v2 ideas)
 - Messenger bot (Messenger Platform, needs Meta App Review), WhatsApp Business API, stock management.
