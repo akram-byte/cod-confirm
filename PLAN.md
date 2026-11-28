@@ -53,7 +53,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Yalidine adapter: create parcels, read statuses, stop desks, wilaya/commune name matching
 - [x] Delivery page: "Send to courier" bulk action, desk picker, courier status + label, refresh button
 - [x] Statuses refresh in the background (max every 10 min); Delivered / Returned closed automatically
-- [x] Print labels: one button on Delivery → On the road joins the courier labels into one PDF (small labels 4 per A4 with cut lines); demo courier has a sample label
+- [x] Print labels (Delivery → To ship / On the road): courier API parcels print the courier's own labels in one PDF; other parcels get a label filled with the order (QR to tracking, wilaya, barcode, content, cash to collect), 4 per A4 with cut lines
 - [ ] Live test with a real Yalidine account (first client): run Settings → Courier → Check connection first; check a real label prints well in "Print labels"
 
 ## Phase 8 — Ad pixels (v2)
