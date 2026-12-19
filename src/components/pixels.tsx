@@ -9,7 +9,9 @@ import { FB_PIXEL_RE, TIKTOK_PIXEL_RE } from "@/lib/pixels";
  *   page open      → PageView + ViewContent
  *   starts the form → InitiateCheckout (once)
  *   order saved    → Purchase (Meta) / CompletePayment (TikTok), with the order total
- * The order id is sent as the event id, ready for server-side dedup later.
+ * With the Meta Conversions API on (token in Settings), the form sends Lead instead and the
+ * server sends Purchase when the seller confirms the order by phone (src/lib/meta-capi.ts),
+ * so Meta learns from real buyers, not fake orders.
  */
 
 type Fbq = (...args: unknown[]) => void;
@@ -63,13 +65,16 @@ export function trackCheckoutStart(product: PixelProduct) {
   window.ttq?.track("InitiateCheckout", { content_id: product.id, content_type: "product", value: product.price, currency: "DZD" });
 }
 
-/** The order was saved. `orderId` doubles as the event id. */
-export function trackOrder(product: PixelProduct, order: { id: string; total: number; quantity: number }) {
+/**
+ * The order was saved (not yet confirmed). With the Conversions API on, Meta gets a Lead here and the
+ * Purchase later from the server; without it, the Purchase is sent here as before.
+ */
+export function trackOrder(product: PixelProduct, order: { id: string; total: number; quantity: number }, purchaseOnConfirm: boolean) {
   window.fbq?.(
     "track",
-    "Purchase",
+    purchaseOnConfirm ? "Lead" : "Purchase",
     { content_ids: [product.id], content_name: product.name, content_type: "product", num_items: order.quantity, value: order.total, currency: "DZD" },
-    { eventID: order.id },
+    { eventID: purchaseOnConfirm ? `lead-${order.id}` : order.id },
   );
   window.ttq?.track(
     "CompletePayment",

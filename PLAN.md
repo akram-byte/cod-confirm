@@ -59,7 +59,9 @@ Tick boxes as work is finished. Each phase should end working and tested.
 ## Phase 8 — Ad pixels (v2)
 - [x] Meta + TikTok Pixel IDs in Settings (validated, empty = off)
 - [x] Order page: PageView, ViewContent, InitiateCheckout (once), Purchase / CompletePayment with total + event id
-- [ ] Optional later: server-side Conversions API (needs the seller's access token)
+- [x] Meta Conversions API (token + test code in Settings, checked with Meta on save): Purchase sent by the server when the order is confirmed by phone; the form then sends Lead (Purchase as before when it is off)
+- [x] Click data kept only while it is on (_fbp / _fbc or ?fbclid=, IP, browser, page); hashed phone, names, commune, wilaya; IP + browser wiped once sent; sent once; daily cron resends failures for 6 days
+- [ ] Live test with a real pixel: Settings → test code from Events Manager → confirm one form order → Purchase shows in "Test events"
 
 ## Phase 9 — Telegram alerts (v2)
 - [x] One bot per install (`TELEGRAM_BOT_TOKEN`), seller connects in one click from Settings

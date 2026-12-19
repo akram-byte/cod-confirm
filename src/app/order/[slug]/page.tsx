@@ -27,7 +27,7 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
     getProduct(slug),
     getDictionary(),
     getLocale(),
-    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, fbPixelId: true, tiktokPixelId: true } }),
+    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, fbPixelId: true, tiktokPixelId: true, metaCapiToken: true } }),
   ]);
   if (!product || !product.active) notFound();
 
@@ -57,7 +57,13 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
           </div>
           <div className="relative p-5">
             <h2 className="mb-4 text-base font-semibold">{t.publicOrder.title}</h2>
-            <PublicOrderForm product={pixelProduct} wilayas={wilayas} fees={fees} />
+            <PublicOrderForm
+              product={pixelProduct}
+              wilayas={wilayas}
+              fees={fees}
+              // Only a yes/no reaches the browser, never the token.
+              purchaseOnConfirm={!!settings?.fbPixelId && !!settings.metaCapiToken}
+            />
           </div>
         </div>
       </div>

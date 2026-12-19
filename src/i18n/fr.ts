@@ -380,6 +380,23 @@ export const fr: Dictionary = {
     fbInvalid: "L'ID Meta est un nombre de 10 à 20 chiffres",
     tiktokInvalid: "L'ID TikTok contient des lettres et des chiffres (ex. CQ1ABC…)",
   },
+  metaCapi: {
+    title: "Meta : « Achat » à la confirmation (Conversions API)",
+    description:
+      "Au lieu d'envoyer un « Achat » pour chaque commande (même fausse), l'application envoie l'« Achat » à Meta seulement quand vous confirmez la commande par téléphone. Facebook apprend ainsi des vrais clients. Le formulaire envoie un « Lead ».",
+    on: "Activé : l'« Achat » part à chaque confirmation.",
+    token: "Jeton d'accès (access token)",
+    tokenSaved: "•••••• enregistré (tapez un nouveau jeton pour le changer)",
+    testCode: "Code de test (facultatif)",
+    help: "Gestionnaire d'événements : le pixel → Paramètres → Conversions API → « Générer un jeton d'accès ». Pour tester : mettez le code de l'onglet « Tester les événements », confirmez une commande et regardez l'« Achat » arriver. Videz ensuite le code de test.",
+    turnOff: "Désactiver",
+    refused: "Meta a refusé le jeton : {message}",
+    errors: {
+      needPixel: "Ajoutez d'abord l'ID du Pixel Meta.",
+      token: "Jeton d'accès invalide (copiez-le en entier).",
+      testCode: "Le code de test commence par TEST (ex. TEST12345).",
+    },
+  },
   whatsappSettings: {
     title: "Message WhatsApp",
     description: "Le message prêt à l'emploi ouvert par le bouton WhatsApp",

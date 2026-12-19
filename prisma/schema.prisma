@@ -54,6 +54,8 @@ model Settings {
   courierSyncedAt  DateTime? // last time parcel statuses were read from the courier
   fbPixelId        String    @default("") // Meta (Facebook/Instagram) Pixel ID, public
   tiktokPixelId    String    @default("") // TikTok Pixel ID, public
+  metaCapiToken    String    @default("") // Meta Conversions API access token, secret ("" = off); never sent to the browser
+  metaTestCode     String    @default("") // Events Manager test code (TEST12345) while checking; "" in normal use
   telegramChatId   String    @default("") // seller's Telegram chat for order alerts ("" = not connected)
   telegramCode     String    @default("") // one-time code while connecting
   telegramLocale   String    @default("ar") // language of the alerts
@@ -115,6 +117,14 @@ model Order {
   deviceId       String? // random id kept in the customer's browser
   fastFill       Boolean      @default(false) // form sent too fast for a person
   sharedDevice   Boolean      @default(false) // this browser sent orders for several different phones
+  // Meta Conversions API (only kept when it is on): matches the confirmed Purchase to the ad click.
+  // IP and browser are wiped once the Purchase is sent.
+  fbp            String? // _fbp cookie
+  fbc            String? // _fbc cookie, or built from ?fbclid=
+  clientIp       String?
+  userAgent      String?
+  sourceUrl      String? // order page address
+  metaSentAt     DateTime? // Purchase sent to Meta (once)
   callbackAt     DateTime?
   trackingNumber String?
   courier        String? // "yalidine" / "zrexpress" / "ecotrack" / "noest" / "demo" when the parcel was created through the courier API

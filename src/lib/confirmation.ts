@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { toInternational } from "@/lib/phone";
+import { sendMetaPurchaseLater } from "@/lib/meta-capi";
 import type { CallOutcome, Prisma } from "@/generated/prisma/client";
 
 /** Orders that can still get a call outcome. */
@@ -66,7 +67,7 @@ export async function logCall(
   if (outcome === "CALLBACK" && (!callbackAt || isNaN(callbackAt.getTime()))) return { ok: false, error: "callbackAt" };
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     // Only update while the order is still callable (protects against double clicks / two tabs).
     const updated = await tx.order.updateMany({
       where: { id: orderId, status: { in: [...CALLABLE] } },
@@ -85,6 +86,9 @@ export async function logCall(
     await tx.callLog.create({ data: { orderId, outcome, note } });
     return { ok: true } as const;
   });
+  // Confirmed by phone = a real buyer: tell Meta (after the reply, never blocks the call screen).
+  if (result.ok && outcome === "CONFIRMED") sendMetaPurchaseLater(orderId);
+  return result;
 }
 
 // {track} is the full link to the customer's tracking page ("" where there is no order yet).

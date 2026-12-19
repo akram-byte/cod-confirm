@@ -8,6 +8,7 @@ import { createOrder, fieldErrors, orderInputSchema, type FieldErrors } from "@/
 import { clientIp, hit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
 import { saveDraft } from "@/lib/drafts";
+import { metaClickData } from "@/lib/meta-capi";
 import { z } from "zod";
 
 export type PublicOrderState =
@@ -46,6 +47,8 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
         fillSeconds: Number.isFinite(fill) && fill > 0 && fill < 86_400_000 ? Math.round(fill / 1000) : null,
         deviceId: /^[A-Za-z0-9]{16,64}$/.test(device) ? device : null,
       },
+      // Ad click data for the Meta Conversions API (nothing when it is off).
+      meta: await metaClickData(String(formData.get("pageUrl") ?? "")).catch(() => ({})),
     });
     if ("error" in result) {
       if (result.error === "product") return { ok: false, error: "unavailable" };

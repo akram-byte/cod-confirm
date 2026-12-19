@@ -190,6 +190,24 @@ draft is deleted. Noest uses the 58-wilaya list: orders in the 11 wilayas of 202
 they were split from (`OLD_WILAYA` in `src/lib/algeria.ts`). Endpoints follow an open-source client and
 have not been checked against a real account yet.
 
+## Meta Conversions API (Purchase on confirmation)
+
+With only the pixel, Meta gets a Purchase for every form order, fake ones included. With the Conversions
+API on, the form sends **Lead** and the server sends **Purchase** when the seller confirms the order by
+phone, so Meta optimizes the ads for real buyers.
+
+1. Meta Events Manager → the pixel → *Settings* → *Conversions API* → **Generate access token**.
+2. In Confirmi: **Settings → Meta Pixel ID** (if not set yet), then **Meta: Purchase on confirmation** →
+   paste the token → Save. Meta checks the token on save (read-only).
+3. Test: copy the code from Events Manager → *Test events* into "test code", confirm one form order and
+   watch the Purchase arrive. Then clear the test code.
+
+Only public form orders are sent. While it is on, each form order keeps the `_fbp` / `_fbc` cookies (or
+`?fbclid=`), IP, browser and page address to match the ad click; IP and browser are wiped once the Purchase
+is sent. The token stays on the server. Purchases that failed (Meta down) are resent by the daily cron for
+up to 6 days (Meta refuses events older than 7 days). Advise sellers switching it on mid-campaign that
+Meta will see fewer, later Purchases for a few days while it relearns.
+
 ## Deploy
 
 ### Demo: Vercel + Neon (free)

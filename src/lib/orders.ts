@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { closeDrafts } from "@/lib/drafts";
 import { normalizePhone } from "@/lib/phone";
 import { getCommune, getWilaya } from "@/lib/algeria";
+import { sendMetaPurchaseLater } from "@/lib/meta-capi";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 
 export const ORDER_STATUSES = [
@@ -88,6 +89,8 @@ export const FAST_FILL_SECONDS = 8;
 export const SHARED_DEVICE_PHONES = 3;
 
 export type FormSignals = { fillSeconds: number | null; deviceId: string | null };
+/** Ad click data kept for the Meta Conversions API (empty when it is off). */
+export type MetaClick = Partial<Record<"fbp" | "fbc" | "clientIp" | "userAgent" | "sourceUrl", string | null>>;
 
 /** Fake-order signals for a public form order. Never blocks the order, only warns. */
 async function fakeSignals(phone: string, s: FormSignals) {
@@ -123,7 +126,7 @@ async function resolve(input: OrderInput, opts: { allowInactiveProduct?: boolean
 export async function createOrder(
   input: OrderInput,
   source: "FORM" | "MANUAL",
-  opts: { feeOverride?: number; signals?: FormSignals } = {},
+  opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick } = {},
 ): Promise<{ error: SaveError } | { id: string; number: number; trackToken: string; total: number; duplicate: boolean }> {
   const [r, dup, signals] = await Promise.all([
     resolve(input, { feeOverride: opts.feeOverride }),
@@ -156,6 +159,7 @@ export async function createOrder(
       source,
       duplicate,
       ...signals,
+      ...opts.meta,
       note: input.note || null,
       items: {
         create: [
@@ -240,4 +244,5 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   if (status === "RETURNED") data.returnedAt = now;
   if (status !== "CALLBACK") data.callbackAt = null;
   await db.order.update({ where: { id }, data });
+  if (status === "CONFIRMED") sendMetaPurchaseLater(id);
 }

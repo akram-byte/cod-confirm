@@ -38,10 +38,13 @@ export function PublicOrderForm({
   product,
   wilayas,
   fees,
+  purchaseOnConfirm = false,
 }: {
   product: PixelProduct;
   wilayas: WilayaOption[];
   fees: Fees;
+  /** Meta Conversions API on: the browser sends Lead, the server sends Purchase on confirmation. */
+  purchaseOnConfirm?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [pending, startTransition] = useTransition();
@@ -131,10 +134,12 @@ export function PublicOrderForm({
     fd.set("address", location.deliveryType === "HOME" ? location.address : "");
     if (startedAt.current) fd.set("fillMs", String(Date.now() - startedAt.current));
     fd.set("deviceId", deviceId());
+    // The ad click id (?fbclid=…) is in the page address; the server uses it for the Meta Conversions API.
+    fd.set("pageUrl", window.location.href);
     startTransition(async () => {
       try {
         const res = await submitPublicOrder(fd);
-        if (res.ok && res.id) trackOrder(product, { id: res.id, total: res.total, quantity });
+        if (res.ok && res.id) trackOrder(product, { id: res.id, total: res.total, quantity }, purchaseOnConfirm);
         setResult(res);
       } catch {
         setResult({ ok: false, error: "unknown" });

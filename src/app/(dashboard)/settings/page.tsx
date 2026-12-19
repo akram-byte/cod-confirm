@@ -8,6 +8,7 @@ import { ProductsSection } from "./products-section";
 import { WhatsappSection } from "./whatsapp-section";
 import { AutoReplySection } from "./auto-reply-section";
 import { PixelsSection } from "./pixels-section";
+import { MetaCapiSection } from "./meta-capi-section";
 import { TelegramSection } from "./telegram-section";
 import { telegramEnabled } from "@/lib/telegram";
 import { getCourier } from "@/lib/courier";
@@ -25,7 +26,7 @@ export default async function SettingsPage() {
     getDictionary(),
     getLocale(),
     headers(),
-    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true, fbPixelId: true, tiktokPixelId: true, telegramChatId: true, telegramDaily: true, callerPasswordHash: true } }),
+    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true, fbPixelId: true, tiktokPixelId: true, metaCapiToken: true, metaTestCode: true, telegramChatId: true, telegramDaily: true, callerPasswordHash: true } }),
     db.product.findMany({
       orderBy: [{ active: "desc" }, { createdAt: "asc" }],
       include: { _count: { select: { items: true } } },
@@ -65,6 +66,8 @@ export default async function SettingsPage() {
         <TelegramSection enabled={telegramEnabled()} connected={!!settings?.telegramChatId} daily={settings?.telegramDaily ?? true} />
         {getCourier() && <CourierSection label={getCourier()!.label} />}
         <PixelsSection fb={settings?.fbPixelId ?? ""} tiktok={settings?.tiktokPixelId ?? ""} />
+        {/* Only "on / off" goes to the browser, never the token. */}
+        <MetaCapiSection on={!!settings?.metaCapiToken} testCode={settings?.metaTestCode ?? ""} hasPixel={!!settings?.fbPixelId} />
         <DeliveryFeesSection
           rows={WILAYAS.map((w) => {
             const f = feeMap.get(w.code);
