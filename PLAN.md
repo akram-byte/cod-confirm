@@ -71,6 +71,10 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Stop desk id stored as text (ZR hubs use UUIDs; Yalidine ids still work)
 - [ ] Live test with a real ZR Express account: run Settings → Courier → Check connection first
 
+## Phase 12 — EcoTrack couriers (v2)
+- [x] One EcoTrack adapter for every courier on the platform (`COURIER=ecotrack`, `ECOTRACK_URL` + `ECOTRACK_TOKEN` + `ECOTRACK_NAME`): create parcels, statuses, stop-desk communes, labels through the app (token stays on the server)
+- [ ] Live test with a real EcoTrack courier account (DHD, Anderson…): Check connection first; the commune list and tracking endpoints are not confirmed yet
+
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client
 - [x] `npm run db:seed-client`: new client starts with no demo products or orders

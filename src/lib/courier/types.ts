@@ -1,6 +1,6 @@
-// Shared shape for every courier (Yalidine, ZR Express, the demo courier).
+// Shared shape for every courier (Yalidine, ZR Express, EcoTrack couriers, the demo courier).
 
-export type CourierName = "yalidine" | "zrexpress" | "demo";
+export type CourierName = "yalidine" | "zrexpress" | "ecotrack" | "demo";
 
 export type ParcelInput = {
   orderId: string; // our order id, sent as the courier's order_id

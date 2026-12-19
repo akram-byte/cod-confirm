@@ -1,5 +1,6 @@
 import "server-only";
 import { PDFDocument, rgb } from "pdf-lib";
+import { ecotrackLabel } from "@/lib/courier/ecotrack";
 
 /*
  * Joins the couriers' label PDFs into one file, so the seller prints every parcel
@@ -13,13 +14,21 @@ const CONCURRENCY = 6;
 
 export type LabelSource = { number: number; url: string };
 
+const COURIER_LABEL = "/delivery/courier-label/";
+
 /** Reads one label PDF. Relative URLs (the demo label) resolve against this app. */
 async function fetchPdf(url: string, origin: string): Promise<Uint8Array> {
-  const full = new URL(url, origin);
-  if (full.protocol !== "https:" && full.origin !== origin) throw new Error("bad label url");
-  const res = await fetch(full, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
+  let bytes: Uint8Array;
+  if (url.startsWith(COURIER_LABEL)) {
+    // EcoTrack labels need the courier token: read them from the courier directly.
+    bytes = await ecotrackLabel(decodeURIComponent(url.slice(COURIER_LABEL.length)));
+  } else {
+    const full = new URL(url, origin);
+    if (full.protocol !== "https:" && full.origin !== origin) throw new Error("bad label url");
+    const res = await fetch(full, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+  }
   // "%PDF" at the start: anything else (a login page, an error page) is not a label.
   if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") throw new Error("not a PDF");
   return bytes;

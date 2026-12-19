@@ -6,6 +6,7 @@ import { moveOrders } from "@/lib/delivery";
 import { demoCourier } from "./demo";
 import { yalidineCourier } from "./yalidine";
 import { zrexpressCourier } from "./zrexpress";
+import { ecotrackCourier } from "./ecotrack";
 import { isFailedAttempt, type Courier, type Desk, type ParcelInput } from "./types";
 import { notifyFailedAttempts } from "@/lib/telegram";
 
@@ -16,6 +17,7 @@ export function getCourier(): Courier | null {
   const name = process.env.COURIER;
   if (name === "yalidine") return yalidineCourier;
   if (name === "zrexpress") return zrexpressCourier;
+  if (name === "ecotrack") return ecotrackCourier;
   if (name === "demo") return demoCourier;
   return null;
 }

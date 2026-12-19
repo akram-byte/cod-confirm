@@ -157,6 +157,24 @@ customer was told and takes its fee from the payout. Without `COURIER`, the deli
 
 Stop desks (ZR hubs) are picked on the delivery page. The amount collected is the order total.
 
+## Courier setup (EcoTrack couriers: DHD, Anderson, World Express, Golivri, Negmar, Rocket…)
+
+Many couriers run on the EcoTrack platform; one setup works for all of them.
+
+1. In the seller's courier dashboard (`https://<courier>.ecotrack.dz`), copy the **API token**.
+   If there is none, ask the courier to switch on API access.
+2. In the server's environment set `COURIER=ecotrack`, `ECOTRACK_URL` (the courier's host, e.g.
+   `https://dhd.ecotrack.dz`), `ECOTRACK_TOKEN` and `ECOTRACK_NAME` (shown in the app, e.g. `DHD`).
+3. **Settings → Courier → Check connection** (read-only): token accepted, communes found, communes with a
+   stop desk in the seller's wilaya.
+4. First live test: send **one** order, check it in the courier dashboard (name, phone, commune, amount,
+   stop desk), print its label, refresh statuses, then cancel it there.
+
+EcoTrack has no named stop desks: on the delivery page the seller picks the **commune** whose stop desk the
+parcel goes to. Labels are read from the courier with the token (`/delivery/courier-label/<tracking>`).
+There is no public API reference: the commune list and the tracking endpoint are read loosely and have
+not been checked against a real account yet, so do steps 3 and 4 before the client ships for real.
+
 ## Deploy
 
 ### Demo: Vercel + Neon (free)
