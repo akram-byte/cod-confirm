@@ -1,6 +1,7 @@
 import "server-only";
 import { PDFDocument, rgb } from "pdf-lib";
-import { ecotrackLabel } from "@/lib/courier/ecotrack";
+import { getCourier } from "@/lib/courier";
+import { COURIER_LABEL_PATH } from "@/lib/courier/types";
 
 /*
  * Joins the couriers' label PDFs into one file, so the seller prints every parcel
@@ -14,14 +15,14 @@ const CONCURRENCY = 6;
 
 export type LabelSource = { number: number; url: string };
 
-const COURIER_LABEL = "/delivery/courier-label/";
-
 /** Reads one label PDF. Relative URLs (the demo label) resolve against this app. */
 async function fetchPdf(url: string, origin: string): Promise<Uint8Array> {
   let bytes: Uint8Array;
-  if (url.startsWith(COURIER_LABEL)) {
-    // EcoTrack labels need the courier token: read them from the courier directly.
-    bytes = await ecotrackLabel(decodeURIComponent(url.slice(COURIER_LABEL.length)));
+  if (url.startsWith(COURIER_LABEL_PATH)) {
+    // Labels that need the courier's keys (EcoTrack, Noest): read them from the courier directly.
+    const courier = getCourier();
+    if (!courier?.getLabel) throw new Error("courier has no label");
+    bytes = await courier.getLabel(decodeURIComponent(url.slice(COURIER_LABEL_PATH.length)));
   } else {
     const full = new URL(url, origin);
     if (full.protocol !== "https:" && full.origin !== origin) throw new Error("bad label url");

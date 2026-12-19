@@ -117,7 +117,7 @@ model Order {
   sharedDevice   Boolean      @default(false) // this browser sent orders for several different phones
   callbackAt     DateTime?
   trackingNumber String?
-  courier        String? // "yalidine" / "zrexpress" / "ecotrack" / "demo" when the parcel was created through the courier API
+  courier        String? // "yalidine" / "zrexpress" / "ecotrack" / "noest" / "demo" when the parcel was created through the courier API
   courierStatus  String? // courier's own status text, e.g. "Sorti en livraison"
   labelUrl       String? // printable shipping label from the courier
   stopDeskId     String? // courier office chosen for DESK delivery (Yalidine number or ZR hub id)

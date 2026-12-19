@@ -175,6 +175,21 @@ parcel goes to. Labels are read from the courier with the token (`/delivery/cour
 There is no public API reference: the commune list and the tracking endpoint are read loosely and have
 not been checked against a real account yet, so do steps 3 and 4 before the client ships for real.
 
+## Courier setup (Noest Express)
+
+1. In the seller's Noest space (`app.noest-dz.com`), copy the **API token** and the **user GUID**.
+2. In the server's environment set `COURIER=noest`, `NOEST_API_TOKEN` and `NOEST_USER_GUID`.
+3. **Settings → Courier → Check connection** (read-only): keys accepted, stop desks in the seller's wilaya.
+   Noest gives no commune list, so communes cannot be checked in advance: they are sent by name, and a
+   commune Noest does not know comes back as a refusal with Noest's message.
+4. First live test: send **one** order, check it in the Noest space (name, phone, commune, amount, stop
+   desk), print its label, refresh statuses, then cancel it there.
+
+Each parcel is created then validated in a second call (Noest ignores drafts); if validation fails the
+draft is deleted. Noest uses the 58-wilaya list: orders in the 11 wilayas of 2026 go under the wilaya
+they were split from (`OLD_WILAYA` in `src/lib/algeria.ts`). Endpoints follow an open-source client and
+have not been checked against a real account yet.
+
 ## Deploy
 
 ### Demo: Vercel + Neon (free)

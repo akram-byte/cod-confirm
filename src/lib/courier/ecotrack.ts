@@ -1,5 +1,5 @@
 import "server-only";
-import { normName, type Courier, type CreateResult, type Desk, type ParcelState } from "./types";
+import { courierLabelPath, normName, type Courier, type CreateResult, type Desk, type ParcelState } from "./types";
 import { homeWilayaCode, makeMatcher } from "./match";
 
 /*
@@ -173,13 +173,8 @@ export function ecotrackOutcome(status: string): ParcelState["outcome"] {
   return null;
 }
 
-/** Path the app serves the label from (see delivery/courier-label). The courier's own URL needs the token. */
-export function ecotrackLabelPath(tracking: string) {
-  return `/delivery/courier-label/${encodeURIComponent(tracking)}`;
-}
-
-/** The courier's label PDF for one parcel. */
-export async function ecotrackLabel(tracking: string): Promise<Uint8Array> {
+/** The courier's label PDF for one parcel (its URL needs the token, so the app serves it). */
+async function ecotrackLabel(tracking: string): Promise<Uint8Array> {
   const res = await request(`get/order/label?tracking=${encodeURIComponent(tracking)}`);
   if (!res.ok) throw new Error(`${courierName()} label HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
@@ -218,7 +213,7 @@ export const ecotrackCourier: Courier = {
         });
         const tracking = r?.tracking ?? r?.data?.tracking ?? r?.order?.tracking;
         if (r?.success === false || !tracking) return { orderId: p.orderId, ok: false, message: r?.message || `Refusé par ${name}` };
-        return { orderId: p.orderId, ok: true, tracking, labelUrl: ecotrackLabelPath(tracking) };
+        return { orderId: p.orderId, ok: true, tracking, labelUrl: courierLabelPath(tracking) };
       } catch (e) {
         return { orderId: p.orderId, ok: false, message: e instanceof Error ? e.message : `${name} error` };
       }
@@ -252,4 +247,6 @@ export const ecotrackCourier: Courier = {
     const r = await match.check(async (w) => (await desksIn(w.id)).length, homeWilayaCode());
     return { courier: courierName(), ...r };
   },
+
+  getLabel: ecotrackLabel,
 };

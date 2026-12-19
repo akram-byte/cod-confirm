@@ -7,6 +7,7 @@ import { demoCourier } from "./demo";
 import { yalidineCourier } from "./yalidine";
 import { zrexpressCourier } from "./zrexpress";
 import { ecotrackCourier } from "./ecotrack";
+import { noestCourier } from "./noest";
 import { isFailedAttempt, type Courier, type Desk, type ParcelInput } from "./types";
 import { notifyFailedAttempts } from "@/lib/telegram";
 
@@ -18,6 +19,7 @@ export function getCourier(): Courier | null {
   if (name === "yalidine") return yalidineCourier;
   if (name === "zrexpress") return zrexpressCourier;
   if (name === "ecotrack") return ecotrackCourier;
+  if (name === "noest") return noestCourier;
   if (name === "demo") return demoCourier;
   return null;
 }

@@ -61,7 +61,9 @@ export function CourierSection({ label }: { label: string }) {
             </p>
             <ul className="space-y-1 text-muted-foreground">
               <li>{fill(t.courierSettings.connected, { courier: iso(r.courier), count: r.courierWilayas })}</li>
-              <li>{fill(t.courierSettings.communes, { matched: r.matched, total: r.communes })}</li>
+              <li>
+                {r.communesChecked === false ? t.courierSettings.communesUnchecked : fill(t.courierSettings.communes, { matched: r.matched, total: r.communes })}
+              </li>
               {r.moved > 0 && <li>{fill(t.courierSettings.moved, { count: r.moved })}</li>}
               <li>
                 {r.homeDesks === null

@@ -75,6 +75,11 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] One EcoTrack adapter for every courier on the platform (`COURIER=ecotrack`, `ECOTRACK_URL` + `ECOTRACK_TOKEN` + `ECOTRACK_NAME`): create parcels, statuses, stop-desk communes, labels through the app (token stays on the server)
 - [ ] Live test with a real EcoTrack courier account (DHD, Anderson…): Check connection first; the commune list and tracking endpoints are not confirmed yet
 
+## Phase 13 — Noest courier (v2)
+- [x] Noest adapter (`COURIER=noest`, `NOEST_API_TOKEN` + `NOEST_USER_GUID`): create + validate (draft deleted if validation fails), batch statuses, stop desks, labels through the app
+- [x] 2026 wilayas sent under the wilaya they were split from (Noest has no commune list); Settings check says communes are not pre-checked
+- [ ] Live test with a real Noest account: Check connection first, then one parcel
+
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client
 - [x] `npm run db:seed-client`: new client starts with no demo products or orders

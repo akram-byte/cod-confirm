@@ -736,6 +736,7 @@ export const fr: Dictionary = {
     needsWork: "Certaines commandes seront refusées. Voir le détail.",
     connected: "Clés acceptées. {courier} connaît {count} wilayas.",
     communes: "Communes trouvées chez la société : {matched} sur {total}.",
+    communesUnchecked: "Cette société ne donne pas sa liste de communes : la commune est envoyée par son nom, et si la société ne la connaît pas, le colis est refusé avec la raison.",
     moved: "{count} communes des nouvelles wilayas sont encore rangées sous leur ancienne wilaya chez la société. Elles partiront normalement.",
     homeDesks: "Bureaux (stop desks) à {wilaya} : {count}.",
     homeMissing: "La wilaya {wilaya} est introuvable chez la société : aucun bureau.",
