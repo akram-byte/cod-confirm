@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { courierConfig, savedCourier } from "@/lib/courier/config";
 import QRCode from "qrcode";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -59,7 +60,7 @@ export default async function PrintLabelsPage({ searchParams }: PageProps<"/prin
   ]);
   const s = t.courier.sheet;
   const name = (w: { nameAr: string; nameFr: string } | undefined) => (w ? (locale === "ar" ? w.nameAr : w.nameFr) : "");
-  const from = getWilaya(Number(process.env.COURIER_FROM_WILAYA));
+  const from = getWilaya((await courierConfig())?.fromWilaya ?? (await savedCourier()).fromWilaya);
 
   const labels: Label[] = await Promise.all(
     orders.map(async (o) => {

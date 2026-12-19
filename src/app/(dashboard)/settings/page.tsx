@@ -12,7 +12,9 @@ import { MetaCapiSection } from "./meta-capi-section";
 import { TelegramSection } from "./telegram-section";
 import { telegramEnabled } from "@/lib/telegram";
 import { getCourier } from "@/lib/courier";
-import { CourierSection } from "./courier-section";
+import { CourierPicker } from "./courier-picker";
+import { envCourierName, envFromWilaya, existingKeys, savedCourier } from "@/lib/courier/config";
+import { COURIER_CHOICES, COURIER_FIELDS, type CourierChoice } from "@/lib/courier/fields";
 import { CallerSection, DeliveryFeesSection, PasswordSection, StoreNameSection } from "./store-sections";
 import { WILAYAS, wilayaLabel } from "@/lib/algeria";
 
@@ -34,6 +36,20 @@ export default async function SettingsPage() {
     db.deliveryFee.findMany(),
   ]);
   const feeMap = new Map(fees.map((f) => [f.wilayaCode, f]));
+  // Courier picker: secrets are never sent to the browser, only whether one is saved.
+  const [saved, activeCourier, onRoad] = await Promise.all([
+    savedCourier(),
+    getCourier(),
+    db.order.groupBy({ by: ["courier"], where: { status: "SHIPPED", courier: { not: null } }, _count: { _all: true } }),
+  ]);
+  const envName = envCourierName();
+  const courierChoice: CourierChoice = (saved.courier || envName || "none") as CourierChoice;
+  const courierFieldStates = Object.fromEntries(
+    COURIER_CHOICES.map((name) => {
+      const keys = existingKeys(saved, name);
+      return [name, Object.fromEntries(COURIER_FIELDS[name].map((f) => [f.id, f.secret ? { saved: !!keys[f.id] } : { value: keys[f.id] ?? "" }]))];
+    }),
+  );
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
 
@@ -64,7 +80,15 @@ export default async function SettingsPage() {
           }}
         />
         <TelegramSection enabled={telegramEnabled()} connected={!!settings?.telegramChatId} daily={settings?.telegramDaily ?? true} />
-        {getCourier() && <CourierSection label={getCourier()!.label} />}
+        <CourierPicker
+          current={courierChoice}
+          fromEnv={saved.courier === "" && envName !== null}
+          fromWilaya={saved.courier === "" ? envFromWilaya() : saved.fromWilaya}
+          wilayas={WILAYAS.map((w) => ({ code: w.code, label: wilayaLabel(w, locale) }))}
+          fields={courierFieldStates}
+          onRoad={Object.fromEntries(onRoad.map((r) => [r.courier!, r._count._all]))}
+          activeLabel={activeCourier?.label ?? null}
+        />
         <PixelsSection fb={settings?.fbPixelId ?? ""} tiktok={settings?.tiktokPixelId ?? ""} />
         {/* Only "on / off" goes to the browser, never the token. */}
         <MetaCapiSection on={!!settings?.metaCapiToken} testCode={settings?.metaTestCode ?? ""} hasPixel={!!settings?.fbPixelId} />

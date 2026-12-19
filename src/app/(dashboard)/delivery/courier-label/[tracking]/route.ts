@@ -6,7 +6,7 @@ import { getCourier } from "@/lib/courier";
 export async function GET(_request: Request, { params }: { params: Promise<{ tracking: string }> }) {
   if (!(await isOwner())) return new Response("Unauthorized", { status: 401 });
   const { tracking } = await params;
-  const courier = getCourier();
+  const courier = await getCourier();
   if (!courier?.getLabel) return new Response("Not found", { status: 404 });
   // Only parcels of this store, sent with the courier set now.
   const order = await db.order.findFirst({ where: { trackingNumber: tracking, courier: courier.name }, select: { id: true } });

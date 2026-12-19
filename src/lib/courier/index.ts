@@ -8,20 +8,32 @@ import { yalidineCourier } from "./yalidine";
 import { zrexpressCourier } from "./zrexpress";
 import { ecotrackCourier } from "./ecotrack";
 import { noestCourier } from "./noest";
+import { courierConfig, type CourierConfig } from "./config";
 import { isFailedAttempt, type Courier, type Desk, type ParcelInput } from "./types";
 import { notifyFailedAttempts } from "@/lib/telegram";
 
 export type { CourierCheck, Desk } from "./types";
 
-/** The courier set by COURIER in .env, or null when the seller exports Excel by hand. */
-export function getCourier(): Courier | null {
-  const name = process.env.COURIER;
-  if (name === "yalidine") return yalidineCourier;
-  if (name === "zrexpress") return zrexpressCourier;
-  if (name === "ecotrack") return ecotrackCourier;
-  if (name === "noest") return noestCourier;
-  if (name === "demo") return demoCourier;
-  return null;
+/** Builds the courier for a config (Settings, or the server env for older installs). */
+export function courierFor(cfg: CourierConfig): Courier {
+  switch (cfg.name) {
+    case "yalidine":
+      return yalidineCourier(cfg);
+    case "zrexpress":
+      return zrexpressCourier(cfg);
+    case "ecotrack":
+      return ecotrackCourier(cfg);
+    case "noest":
+      return noestCourier(cfg);
+    case "demo":
+      return demoCourier(cfg);
+  }
+}
+
+/** The courier picked in Settings (or set in the server env), or null when the seller exports Excel by hand. */
+export async function getCourier(): Promise<Courier | null> {
+  const cfg = await courierConfig();
+  return cfg ? courierFor(cfg) : null;
 }
 
 export type SendResult = {
@@ -31,7 +43,7 @@ export type SendResult = {
 
 /** Creates parcels for confirmed orders and moves them to SHIPPED with their tracking number. */
 export async function sendToCourier(ids: string[]): Promise<SendResult> {
-  const courier = getCourier();
+  const courier = await getCourier();
   if (!courier) throw new Error("No courier configured");
   const orders = await db.order.findMany({
     where: { id: { in: ids } },
@@ -96,7 +108,7 @@ export async function sendToCourier(ids: string[]): Promise<SendResult> {
  * delivered or returned. Returns how many orders changed to DELIVERED / RETURNED.
  */
 export async function syncCourier(): Promise<{ checked: number; delivered: number; returned: number; failed: number }> {
-  const courier = getCourier();
+  const courier = await getCourier();
   if (!courier) return { checked: 0, delivered: 0, returned: 0, failed: 0 };
   const orders = await db.order.findMany({
     where: { status: "SHIPPED", courier: courier.name, trackingNumber: { not: null } },
@@ -130,7 +142,7 @@ export async function syncCourier(): Promise<{ checked: number; delivered: numbe
 }
 
 export async function desksFor(wilayaCode: number): Promise<Desk[]> {
-  const courier = getCourier();
+  const courier = await getCourier();
   const w = getWilaya(wilayaCode);
   if (!courier || !w) return [];
   return courier.getDesks(w.code, w.nameFr);
@@ -150,6 +162,7 @@ const AUTO_SYNC_MS = 10 * 60_000;
 
 /** Statuses refresh on their own at most every 10 minutes, after the page is sent (no waiting). */
 export function syncInBackgroundIfStale(syncedAt: Date | null) {
-  if (!getCourier() || (syncedAt && Date.now() - syncedAt.getTime() < AUTO_SYNC_MS)) return;
+  if (syncedAt && Date.now() - syncedAt.getTime() < AUTO_SYNC_MS) return;
+  // syncCourier does nothing when no courier is set.
   after(() => syncCourier().catch((e) => console.error("auto courier sync failed", e)));
 }

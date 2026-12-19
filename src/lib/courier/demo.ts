@@ -1,6 +1,7 @@
 import "server-only";
 import { WILAYAS } from "@/lib/algeria";
 import type { Courier, ParcelState } from "./types";
+import type { CourierConfig } from "./config";
 import { homeWilayaCode } from "./match";
 
 /*
@@ -20,7 +21,7 @@ function hash(s: string) {
   return h >>> 0;
 }
 
-export const demoCourier: Courier = {
+export const demoCourier = (cfg: CourierConfig): Courier => ({
   name: "demo",
   label: "Démo",
 
@@ -58,7 +59,7 @@ export const demoCourier: Courier = {
 
   async check() {
     const communes = WILAYAS.reduce((n, w) => n + w.communes.length, 0);
-    const home = WILAYAS.find((w) => w.code === homeWilayaCode());
+    const home = WILAYAS.find((w) => w.code === homeWilayaCode(cfg.fromWilaya));
     return {
       courier: "Démo",
       courierWilayas: WILAYAS.length,
@@ -70,4 +71,4 @@ export const demoCourier: Courier = {
       homeDesks: 2,
     };
   },
-};
+});

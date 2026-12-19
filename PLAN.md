@@ -82,6 +82,11 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] 2026 wilayas sent under the wilaya they were split from (Noest has no commune list); Settings check says communes are not pre-checked
 - [ ] Live test with a real Noest account: Check connection first, then one parcel
 
+## Phase 14 — Courier picked in Settings (v2)
+- [x] Settings → Courier: pick the courier, paste its keys, ship-from wilaya; saved in the database (secrets never sent back to the browser, empty field keeps the saved key, other couriers' keys kept)
+- [x] Server env still works as a fallback while nothing is saved; "None" in Settings overrides it
+- [x] Saving runs the connection check; warning when switching courier with parcels still on the road
+
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client
 - [x] `npm run db:seed-client`: new client starts with no demo products or orders

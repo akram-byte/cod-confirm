@@ -38,7 +38,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
   const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(String(sp.tab)) ? (sp.tab as DeliveryTab) : "CONFIRMED";
   const field = DATE_FIELD[tab];
 
-  const courier = getCourier();
+  const courier = await getCourier();
   const [t, locale, counts, orders, settings] = await Promise.all([
     getDictionary(),
     getLocale(),

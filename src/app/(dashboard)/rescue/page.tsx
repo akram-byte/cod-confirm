@@ -12,7 +12,7 @@ import { risksFor } from "@/lib/customers";
 import { formatAgo } from "@/lib/format";
 import { formatDZD } from "@/lib/money";
 import { getCommune, getWilaya, wilayaLabel } from "@/lib/algeria";
-import { getCourier, syncInBackgroundIfStale } from "@/lib/courier";
+import { syncInBackgroundIfStale } from "@/lib/courier";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { fill, type Locale } from "@/i18n/config";
 import { ar } from "@/i18n/ar";
@@ -32,7 +32,7 @@ export default async function RescuePage() {
     db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true, courierSyncedAt: true } }),
     getRole(),
   ]);
-  if (getCourier()) syncInBackgroundIfStale(settings?.courierSyncedAt ?? null);
+  syncInBackgroundIfStale(settings?.courierSyncedAt ?? null);
 
   // The message goes to the customer: same language as the seller's WhatsApp template.
   const msgLocale: Locale = /[؀-ۿ]/.test(settings?.whatsappTemplate ?? "") || !settings?.whatsappTemplate ? "ar" : "fr";

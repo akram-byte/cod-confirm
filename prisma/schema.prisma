@@ -52,6 +52,9 @@ model Settings {
   passwordHash     String
   whatsappTemplate String   @default("")
   courierSyncedAt  DateTime? // last time parcel statuses were read from the courier
+  courier          String    @default("") // courier picked in Settings: none / yalidine / zrexpress / ecotrack / noest / demo ("" = use the server env)
+  courierKeys      Json      @default("{}") // { yalidine: { apiId, apiToken }, noest: { apiToken, userGuid }, … }; secrets, never sent to the browser
+  courierFromWilaya Int      @default(0) // wilaya code the seller ships from (0 = not set)
   fbPixelId        String    @default("") // Meta (Facebook/Instagram) Pixel ID, public
   tiktokPixelId    String    @default("") // TikTok Pixel ID, public
   metaCapiToken    String    @default("") // Meta Conversions API access token, secret ("" = off); never sent to the browser

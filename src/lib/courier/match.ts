@@ -126,7 +126,6 @@ export function makeMatcher<Id, WId>(load: { wilayas: () => Promise<CWilaya<WId>
 }
 
 /** Wilaya used for the stop desk count in the check: where the seller ships from, else Alger. */
-export function homeWilayaCode() {
-  const n = Number(process.env.COURIER_FROM_WILAYA);
-  return Number.isInteger(n) && n > 0 ? n : 16;
+export function homeWilayaCode(fromWilaya: number) {
+  return Number.isInteger(fromWilaya) && fromWilaya > 0 ? fromWilaya : 16;
 }
