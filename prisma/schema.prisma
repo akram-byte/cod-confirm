@@ -30,6 +30,8 @@ enum DeliveryType {
 enum OrderSource {
   FORM
   MANUAL
+  SHOPIFY
+  WOOCOMMERCE
 }
 
 enum RescueResult {
@@ -64,6 +66,11 @@ model Settings {
   telegramLocale   String    @default("ar") // language of the alerts
   telegramDaily    Boolean   @default(true) // evening summary
   callerPasswordHash String  @default("") // optional second login for someone who only calls customers ("" = off)
+  // Online stores sending their new orders by webhook (secret "" = off); secrets, never sent to the browser.
+  shopifySecret    String    @default("") // key Shopify signs its webhooks with (Settings → Notifications → Webhooks)
+  wooSecret        String    @default("") // secret typed in the WooCommerce webhook
+  shopifyLastAt    DateTime? // last order received from Shopify
+  wooLastAt        DateTime? // last order received from WooCommerce
   updatedAt        DateTime @updatedAt
 }
 
@@ -128,6 +135,9 @@ model Order {
   userAgent      String?
   sourceUrl      String? // order page address
   metaSentAt     DateTime? // Purchase sent to Meta (once)
+  // Orders from an online store: the store's own order id (a webhook sent twice makes one order).
+  externalId     String?
+  addressCheck   Boolean      @default(false) // store address not matched to a wilaya / commune: check it during the call
   callbackAt     DateTime?
   trackingNumber String?
   courier        String? // "yalidine" / "zrexpress" / "ecotrack" / "noest" / "demo" when the parcel was created through the courier API
@@ -162,6 +172,7 @@ model Order {
   @@index([status, payoutId])
   @@index([phone])
   @@index([deviceId, createdAt])
+  @@unique([source, externalId])
   @@index([createdAt])
 }
 

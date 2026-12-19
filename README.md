@@ -29,6 +29,9 @@ One install = one seller. To sell it, deploy a separate copy (and a separate dat
   come back), choose the stop desk for desk orders, statuses refresh on their own and parcels move to
   Delivered / Returned by themselves. "Demo" runs a fake courier for development and demos.
   Saving runs the **check connection** (keys and every commune against the courier's own list, nothing sent).
+- **Online store (Shopify, WooCommerce)**: each new store order arrives by webhook in the confirmation queue,
+  with its products, total and shipping fee. Wilaya and commune are matched from the store address (code or
+  name, French or Arabic); when they can't be, the order is tagged "check the address" for the call.
 - **Stats**: confirmation, delivery and return rates, profit
   (delivered sales − product cost − delivery fees − return costs − ad spend), daily ad spend entry
   (general or per product), charts, ad cost per delivered order per product, return report per wilaya.
@@ -204,6 +207,23 @@ Each parcel is created then validated in a second call (Noest ignores drafts); i
 draft is deleted. Noest uses the 58-wilaya list: orders in the 11 wilayas of 2026 go under the wilaya
 they were split from (`OLD_WILAYA` in `src/lib/algeria.ts`). Endpoints follow an open-source client and
 have not been checked against a real account yet.
+
+## Online store setup (Shopify, WooCommerce)
+
+**Settings → Online store** shows each store's webhook address. Nothing to install in the store, no API key.
+
+- **Shopify**: *Settings → Notifications → Webhooks → Create webhook*, event **Order creation**, format JSON,
+  paste the address. Copy the key shown under the webhook list ("Your webhooks will be signed with…"),
+  paste it in Confirmi, Save.
+- **WooCommerce**: in Confirmi click **Generate a key**, Save. In WordPress: *WooCommerce → Settings →
+  Advanced → Webhooks → Add*, status Active, topic **Order created**, paste the address and the same key.
+
+Then place one test order in the store: it shows in Confirmi's confirmation queue and the card shows
+"last order received". Every request is checked against the key (HMAC-SHA256 of the body); a store order
+sent twice is saved once (`source` + `externalId`). Store products are matched to Confirmi products by SKU
+(= Confirmi slug) or name; an unknown product is added inactive (no public order form) with the store
+price, so set its cost in Settings for the profit stats. Orders only come in: statuses are not sent back
+to the store. Routes: `POST /api/webhooks/shopify`, `POST /api/webhooks/woocommerce`.
 
 ## Meta Conversions API (Purchase on confirmation)
 

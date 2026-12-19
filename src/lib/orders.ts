@@ -182,7 +182,8 @@ export async function createOrder(
 
 /** Dashboard edit. Keeps the price snapshot when the product does not change. */
 export async function updateOrder(id: string, input: OrderInput, feeOverride: number) {
-  const existing = await db.order.findUnique({ where: { id }, include: { items: true } });
+  // Same line order as the edit page, which shows the first line.
+  const existing = await db.order.findUnique({ where: { id }, include: { items: { orderBy: { id: "asc" } } } });
   if (!existing) return { error: "notFound" as const };
   const r = await resolve(input, { allowInactiveProduct: true, feeOverride });
   if ("error" in r) return { error: r.error! };
@@ -192,7 +193,11 @@ export async function updateOrder(id: string, input: OrderInput, feeOverride: nu
   const sameProduct = old?.productId === product.id;
   const unitPrice = sameProduct ? old.unitPrice : product.price;
   const unitCost = sameProduct ? old.unitCost : product.cost;
-  const subtotal = unitPrice * input.quantity;
+  // Store orders can hold more products and a store discount: the form edits the first line only,
+  // keeps the others, and keeps the subtotal while that first line does not change.
+  const others = existing.items.slice(1);
+  const subtotal =
+    sameProduct && old.quantity === input.quantity ? existing.subtotal : unitPrice * input.quantity + others.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
 
   await db.$transaction(async (tx) => {
     const customer = await tx.customer.upsert({
@@ -216,6 +221,7 @@ export async function updateOrder(id: string, input: OrderInput, feeOverride: nu
         subtotal,
         total: subtotal + deliveryFee,
         note: input.note || null,
+        addressCheck: false, // the seller checked the order while editing it
         items: {
           create: [
             {
@@ -225,6 +231,7 @@ export async function updateOrder(id: string, input: OrderInput, feeOverride: nu
               unitPrice,
               unitCost,
             },
+            ...others.map(({ productId, productName, quantity, unitPrice, unitCost }) => ({ productId, productName, quantity, unitPrice, unitCost })),
           ],
         },
       },

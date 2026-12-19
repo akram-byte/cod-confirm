@@ -17,7 +17,7 @@ export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/
   const [t, locale, order] = await Promise.all([
     getDictionary(),
     getLocale(),
-    db.order.findUnique({ where: { id }, include: { items: true } }),
+    db.order.findUnique({ where: { id }, include: { items: { orderBy: { id: "asc" } } } }),
   ]);
   if (!order) notFound();
   const item = order.items[0];

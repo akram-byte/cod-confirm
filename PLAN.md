@@ -87,6 +87,13 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Server env still works as a fallback while nothing is saved; "None" in Settings overrides it
 - [x] Saving runs the connection check; warning when switching courier with parcels still on the road
 
+## Phase 15 — Shopify and WooCommerce orders (v2)
+- [x] Webhooks `/api/webhooks/shopify` and `/api/webhooks/woocommerce`: signed (HMAC-SHA256 with the key saved in Settings), a resent order saved once, WooCommerce ping answered
+- [x] Store order → NEW order: products (by SKU or name, unknown ones added inactive), total and shipping fee, stop desk guessed from the shipping method, wilaya / commune matched (code, French or Arabic name, 2026 wilayas); not matched → "check the address" tag + typed address in the note
+- [x] Settings → Online store: webhook address to copy, key (never sent back), generate a key for WooCommerce, last order received
+- [x] Editing a store order keeps its other products and its total (store discounts)
+- [ ] Live test with a real Shopify store and a real WooCommerce site: one test order each
+
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client
 - [x] `npm run db:seed-client`: new client starts with no demo products or orders

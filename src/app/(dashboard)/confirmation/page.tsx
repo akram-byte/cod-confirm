@@ -132,6 +132,7 @@ export default async function ConfirmationPage({ searchParams }: PageProps<"/con
     attempts: order.attempts,
     duplicate: order.duplicate,
     fastFill: order.fastFill,
+    addressCheck: order.addressCheck,
     sharedDevice: order.sharedDevice,
     fillSeconds: order.fillSeconds,
     note: order.note,

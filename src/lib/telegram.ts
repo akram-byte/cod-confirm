@@ -143,6 +143,7 @@ export async function notifyNewOrder(orderId: string, baseUrl: string) {
     o.duplicate && t.duplicate,
     o.fastFill && fill(t.fastFill, { seconds: o.fillSeconds ?? 0 }),
     o.sharedDevice && t.sharedDevice,
+    o.addressCheck && t.addressCheck,
     risk === "blacklisted" && t.blacklisted,
     risk === "risky" && t.risky,
   ].filter(Boolean);

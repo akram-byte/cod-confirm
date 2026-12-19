@@ -51,6 +51,7 @@ export type CurrentOrder = {
   attempts: number;
   duplicate: boolean;
   fastFill: boolean;
+  addressCheck: boolean;
   sharedDevice: boolean;
   fillSeconds: number | null;
   note: string | null;
@@ -198,7 +199,7 @@ function CallCard({ order, nextId, caller }: { order: CurrentOrder; nextId: stri
                 {t.orders.duplicate}
               </span>
             )}
-            <FakeSignalTags fastFill={order.fastFill} sharedDevice={order.sharedDevice} fillSeconds={order.fillSeconds} labels={t.orders} />
+            <FakeSignalTags fastFill={order.fastFill} sharedDevice={order.sharedDevice} fillSeconds={order.fillSeconds} addressCheck={order.addressCheck} labels={t.orders} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {order.createdAt} · {t.confirm.attempts}: <span className="tabular-nums">{order.attempts}</span>

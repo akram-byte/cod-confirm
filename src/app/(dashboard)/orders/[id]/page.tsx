@@ -73,7 +73,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               {t.orders.duplicate}
             </span>
           )}
-          <FakeSignalTags fastFill={order.fastFill} sharedDevice={order.sharedDevice} fillSeconds={order.fillSeconds} labels={t.orders} />
+          <FakeSignalTags fastFill={order.fastFill} sharedDevice={order.sharedDevice} fillSeconds={order.fillSeconds} addressCheck={order.addressCheck} labels={t.orders} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusSelect key={order.status} orderId={order.id} status={order.status} statuses={ORDER_STATUSES} />

@@ -4,6 +4,7 @@ import { PageIntro } from "@/components/page-intro";
 import { db } from "@/lib/db";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { formatDZD } from "@/lib/money";
+import { formatDateTime } from "@/lib/format";
 import { ProductsSection } from "./products-section";
 import { WhatsappSection } from "./whatsapp-section";
 import { AutoReplySection } from "./auto-reply-section";
@@ -13,6 +14,7 @@ import { TelegramSection } from "./telegram-section";
 import { telegramEnabled } from "@/lib/telegram";
 import { getCourier } from "@/lib/courier";
 import { CourierPicker } from "./courier-picker";
+import { OnlineStoresSection } from "./online-stores-section";
 import { envCourierName, envFromWilaya, existingKeys, savedCourier } from "@/lib/courier/config";
 import { COURIER_CHOICES, COURIER_FIELDS, type CourierChoice } from "@/lib/courier/fields";
 import { CallerSection, DeliveryFeesSection, PasswordSection, StoreNameSection } from "./store-sections";
@@ -28,7 +30,7 @@ export default async function SettingsPage() {
     getDictionary(),
     getLocale(),
     headers(),
-    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true, fbPixelId: true, tiktokPixelId: true, metaCapiToken: true, metaTestCode: true, telegramChatId: true, telegramDaily: true, callerPasswordHash: true } }),
+    db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true, fbPixelId: true, tiktokPixelId: true, metaCapiToken: true, metaTestCode: true, telegramChatId: true, telegramDaily: true, callerPasswordHash: true, shopifySecret: true, wooSecret: true, shopifyLastAt: true, wooLastAt: true } }),
     db.product.findMany({
       orderBy: [{ active: "desc" }, { createdAt: "asc" }],
       include: { _count: { select: { items: true } } },
@@ -88,6 +90,12 @@ export default async function SettingsPage() {
           fields={courierFieldStates}
           onRoad={Object.fromEntries(onRoad.map((r) => [r.courier!, r._count._all]))}
           activeLabel={activeCourier?.label ?? null}
+        />
+        {/* Only "connected" goes to the browser, never the secrets. */}
+        <OnlineStoresSection
+          base={`${proto}://${host}`}
+          shopify={{ on: !!settings?.shopifySecret, lastAt: settings?.shopifyLastAt ? formatDateTime(settings.shopifyLastAt, locale) : null }}
+          woo={{ on: !!settings?.wooSecret, lastAt: settings?.wooLastAt ? formatDateTime(settings.wooLastAt, locale) : null }}
         />
         <PixelsSection fb={settings?.fbPixelId ?? ""} tiktok={settings?.tiktokPixelId ?? ""} />
         {/* Only "on / off" goes to the browser, never the token. */}
