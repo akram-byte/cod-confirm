@@ -36,8 +36,9 @@ function parse(formData: FormData) {
 
 /** Create (id = null) or update an order from the dashboard. */
 export async function saveOrder(id: string | null, formData: FormData, force: boolean): Promise<SaveOrderState> {
-  // The caller login may add a new order (e.g. from an abandoned form), never edit one.
-  if ((await requireStaff()) !== "owner" && id) return { ok: false, error: "notFound" };
+  // The caller login may add an order, or correct one still waiting for a call. Never one already
+  // confirmed, shipped or closed.
+  const callableOnly = (await requireStaff()) !== "owner";
   const parsed = parse(formData);
   const fee = feeSchema.safeParse(formData.get("deliveryFee"));
   if (!parsed.success || !fee.success) {
@@ -53,14 +54,14 @@ export async function saveOrder(id: string | null, formData: FormData, force: bo
       if (dup) return { ok: false, duplicateOf: dup.number };
     }
     const result = id
-      ? await updateOrder(id, parsed.data, fee.data)
+      ? await updateOrder(id, parsed.data, fee.data, { callableOnly })
       : await createOrder(parsed.data, "MANUAL", { feeOverride: fee.data });
     if ("error" in result) {
       if (result.error === "notFound") return { ok: false, error: "notFound" };
       const field = result.error === "product" ? "productId" : result.error === "commune" ? "communeId" : "wilayaCode";
       return { ok: false, errors: { [field]: result.error } };
     }
-    revalidatePath("/orders", "layout");
+    revalidatePath("/", "layout");
     return "number" in result ? { ok: true, id: result.id, number: result.number } : { ok: true, id: id! };
   } catch (e) {
     console.error("save order failed", e);
@@ -74,7 +75,7 @@ export async function changeOrderStatus(id: string, status: string) {
   if (!parsed.success) return { ok: false };
   try {
     await setOrderStatus(id, parsed.data);
-    revalidatePath("/orders", "layout");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
     console.error("change status failed", e);

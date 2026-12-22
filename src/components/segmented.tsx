@@ -45,6 +45,16 @@ export function Segmented({
     return () => ro.disconnect();
   }, [measure]);
 
+  // On a phone the row scrolls sideways: keep the chosen option in sight.
+  useLayoutEffect(() => {
+    const box = track.current;
+    const el = box?.querySelector<HTMLElement>(`[data-key="${CSS.escape(current)}"]`);
+    if (!box || !el || box.scrollWidth <= box.clientWidth) return;
+    const b = box.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    box.scrollLeft += e.left + e.width / 2 - (b.left + b.width / 2);
+  }, [current]);
+
   return (
     <nav
       ref={track}

@@ -24,7 +24,8 @@ export function Providers({
         <I18nProvider locale={locale} t={t}>
           <TooltipProvider>
             {children}
-            <Toaster position={dir === "rtl" ? "bottom-left" : "bottom-right"} richColors />
+            {/* The bottom of the screen holds the call buttons: messages come from the top. */}
+            <Toaster position="top-center" richColors />
           </TooltipProvider>
         </I18nProvider>
       </DirectionProvider>

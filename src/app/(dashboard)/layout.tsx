@@ -1,49 +1,38 @@
-import { cookies } from "next/headers";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SiteHeader } from "@/components/site-header";
+import type { Metadata } from "next";
+import { TopBar } from "@/components/top-bar";
 import { AccessBanner } from "@/components/access-banner";
 import { SectionTabs } from "@/components/section-tabs";
 import { BottomBar } from "@/components/bottom-bar";
 import { requireStaff } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { db } from "@/lib/db";
-import { countAbandoned, countToConfirm, countToRescue } from "@/lib/today-counts";
+import { countToCall } from "@/lib/today-counts";
+
+// Installable on a phone.
+export const metadata: Metadata = { manifest: "/manifest.webmanifest" };
 
 export default async function DashboardLayout({ children }: LayoutProps<"/">) {
-  // The owner check runs alongside the reads (one database round trip instead of two);
+  // The login check runs alongside the reads (one database round trip instead of two);
   // nothing is shown until it passes.
-  const [role, cookieStore, settings, toConfirm, toRescue, abandoned] = await Promise.all([
+  const [role, settings, toCall] = await Promise.all([
     requireStaff(),
-    cookies(),
     db.settings.findUnique({ where: { id: 1 }, select: { storeName: true } }),
-    countToConfirm(),
-    countToRescue(),
-    countAbandoned(),
+    countToCall(),
   ]);
-  const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
   // Owner-only pages are kept from the caller login by src/proxy.ts and requireOwner() in their actions.
   const caller = role === "caller";
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen} style={{ "--sidebar-width": "15rem" } as React.CSSProperties}>
-      <AppSidebar storeName={settings?.storeName ?? ""} toConfirm={toConfirm} toRescue={toRescue} caller={caller} />
-      {/*
-        Open plane: the sidebar sits on the page ground behind one hairline, there is no
-        top bar on desktop, and the title and cards sit straight on the ground.
-        One gutter (40px) and one column (max 1240px) for every screen.
-        On a phone the sidebar folds into a 48px bar with the screen's name.
-      */}
-      <SidebarInset className="min-w-0">
-        <SiteHeader />
-        <div className="px-4 pt-5 pb-28 md:px-10 md:pt-9 md:pb-16">
-          <div className="mx-auto w-full max-w-[1240px]">
-            <AccessBanner />
-            <SectionTabs counts={{ confirmation: toConfirm, abandoned, rescue: toRescue }} caller={caller} />
-            {children}
-          </div>
-        </div>
-        <BottomBar toConfirm={toConfirm} toRescue={toRescue} caller={caller} />
-      </SidebarInset>
-    </SidebarProvider>
+    <div className={cn("min-h-svh bg-background", !caller && "[--menu-height:4rem]")}>
+      <TopBar storeName={settings?.storeName ?? ""} toCall={toCall} caller={caller} />
+      {/* The order screen ([data-board]) fills the window on a computer: its two sides scroll on their own. */}
+      <main className="mx-auto w-full max-w-[1320px] px-4 pt-3 pb-24 md:px-8 md:pt-4 md:pb-12 md:has-data-board:flex md:has-data-board:h-[calc(100dvh-3.5rem)] md:has-data-board:min-h-[560px] md:has-data-board:flex-col md:has-data-board:pb-5">
+        <AccessBanner />
+        <SectionTabs caller={caller} />
+        {children}
+      </main>
+      {/* The caller has a single screen: no menu. */}
+      {!caller && <BottomBar toCall={toCall} />}
+    </div>
   );
 }

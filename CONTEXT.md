@@ -13,7 +13,7 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 - **One user: the store owner.** One password-protected login. No agents, no roles, no multiple accounts.
   - Exception (added on request): an optional **caller login**, a second password for one person who calls
     customers for the owner. It only sees the calling screens (to confirm, abandoned orders, save the parcel)
-    and can add a new order. No money, stats or settings. Off unless the owner sets it.
+    and can add a new order or correct one still waiting for a call. No money, stats or settings. Off unless the owner sets it.
 - Mostly uses it on a laptop, but often on the phone → must work well on mobile.
 - Not technical → every screen must be obvious. Fewer clicks beats more features.
 
@@ -80,7 +80,9 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 - Customer data stays private to this one seller. Never share data between clients (Algerian personal data law 18-07).
 
 ## UI layout
-- Sidebar: Dashboard, Orders, Confirmation, Customers, Delivery, Stats, Settings.
-- Dashboard home: summary cards (today's orders, to confirm, confirmation rate, return rate, profit) + one chart.
+- Menu: three places (Orders, Products, Profit) and Settings. One line on top on a computer, a bottom bar on a phone.
+- Home is the order screen: four stages (to call, to send, on the road, to collect), the list, and the open order
+  with one main button for its next step. An action moves on at once and saves in the background; if it fails, the
+  order comes back with a message. Undo where it is safe (not after a parcel was created at the courier).
 - Tables with search, filters, status badges and quick actions.
-- Light and dark mode. Fully usable on mobile (sidebar becomes a drawer).
+- Light and dark mode. Fully usable on mobile (an open order takes the whole screen).

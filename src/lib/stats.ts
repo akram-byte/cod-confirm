@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import type { CancelReason } from "@/generated/prisma/enums";
 import { TIME_ZONE, TZ_OFFSET, startOfDay } from "@/lib/format";
 
 /*
@@ -67,6 +68,8 @@ export type Stats = {
   pending: number;
   confirmed: number; // reached CONFIRMED or later
   cancelled: number;
+  /** Cancelled orders by reason, most common first. null = no reason given. */
+  cancelReasons: { reason: CancelReason | null; count: number }[];
   shipped: number; // still on the road
   delivered: number;
   returned: number;
@@ -97,6 +100,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
       select: {
         createdAt: true,
         status: true,
+        cancelReason: true,
         total: true,
         deliveryFee: true,
         returnCost: true,
@@ -119,6 +123,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
     pending: 0,
     confirmed: 0,
     cancelled: 0,
+    cancelReasons: [],
     shipped: 0,
     delivered: 0,
     returned: 0,
@@ -135,6 +140,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
     adEntries: [],
   };
 
+  const reasons = new Map<CancelReason | null, number>();
   for (const o of orders) {
     const d = days.get(dayKey(o.createdAt));
     if (d) d.orders++;
@@ -146,6 +152,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
         break;
       case "CANCELLED":
         s.cancelled++;
+        reasons.set(o.cancelReason, (reasons.get(o.cancelReason) ?? 0) + 1);
         break;
       default: {
         s.confirmed++;
@@ -184,6 +191,10 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
     }
   }
 
+  // "No reason" always comes last.
+  s.cancelReasons = [...reasons]
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => Number(a.reason === null) - Number(b.reason === null) || b.count - a.count);
   s.confirmationRate = rate(s.confirmed, s.confirmed + s.cancelled);
   s.deliveryRate = rate(s.delivered, s.delivered + s.returned);
   s.returnRate = rate(s.returned, s.delivered + s.returned);

@@ -226,3 +226,10 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Phone: an open order takes the whole screen. */
+@media (width < 48rem) {
+  main:has([data-board][data-open]) [data-list-only] {
+    display: none;
+  }
+}

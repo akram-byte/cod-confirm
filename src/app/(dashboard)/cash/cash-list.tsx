@@ -56,46 +56,46 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
 
   return (
     <>
-      <div className="sticky top-12 z-[5] -mx-1 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-background px-1 py-2 md:top-0">
-        <label className="flex items-center gap-2 text-sm">
+      <div className="sticky top-12 z-[5] -mx-1 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-background px-1 py-2 md:top-14">
+        <label className="flex items-center gap-2.5 text-[15px]">
           <input
             type="checkbox"
-            className="size-4 accent-primary"
+            className="size-[18px] accent-primary"
             checked={allSelected}
             onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
           />
           {selected.size > 0 ? fill(t.delivery.selected, { count: selected.size }) : t.delivery.selectAll}
         </label>
         {selected.size > 0 && (
-          <span className="text-sm text-muted-foreground tabular-nums">
-            · {t.cash.expected}: {money(expected)}
+          <span className="text-[15px] text-muted-foreground tabular-nums">
+            {t.cash.expected}: {money(expected)}
           </span>
         )}
-        <Button size="sm" className="ms-auto" disabled={selected.size === 0} onClick={() => setOpen(true)}>
+        <Button className="ms-auto h-9 px-3" disabled={selected.size === 0} onClick={() => setOpen(true)}>
           <Banknote className="size-4" />
           {t.cash.record}
         </Button>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">{t.cash.howTo}</p>
+      <p className="mb-3 text-[15px] text-muted-foreground">{t.cash.howTo}</p>
 
-      <ul className="divide-y rounded-xl border bg-card text-sm">
+      <ul className="divide-y rounded-lg border bg-card text-[15px]">
         {rows.map((r) => (
           <li key={r.id}>
-            <label className={cn("flex cursor-pointer items-center gap-3 p-3 hover:bg-muted/50", selected.has(r.id) && "bg-muted/60")}>
-              <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`#${r.number}`} />
+            <label className={cn("flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted/50", selected.has(r.id) && "bg-muted/60")}>
+              <input type="checkbox" className="size-[18px] shrink-0 accent-primary" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`#${r.number}`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate">
-                  <Link href={`/orders/${r.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
-                    #{r.number}
+                  <Link href={`/orders/${r.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
+                    <bdi>{r.customerName}</bdi>
                   </Link>{" "}
-                  · <bdi>{r.customerName}</bdi>
+                  <span className="text-muted-foreground">#{r.number}</span>
                 </p>
-                <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
                   <span className={cn(r.returned && "text-negative")}>{r.returned ? t.status.RETURNED : t.status.DELIVERED}</span>
-                  <span className={cn(r.late && "font-medium text-negative")}>· {fill(t.rescue.ago, { time: r.ago })}</span>
+                  <span className={cn(r.late && "font-medium text-negative")}>{fill(t.rescue.ago, { time: r.ago })}</span>
                   {r.tracking && (
-                    <span dir="ltr" className="font-mono">
-                      · {r.tracking}
+                    <span dir="ltr">
+                      {r.tracking}
                     </span>
                   )}
                 </p>
@@ -103,7 +103,7 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
               <div className="shrink-0 text-end">
                 <p className={cn("font-semibold tabular-nums", r.expected < 0 && "text-negative")}>{money(r.expected)}</p>
                 {!r.returned && (
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="text-sm text-muted-foreground tabular-nums">
                     {t.cash.collected}: {money(r.collected)}
                   </p>
                 )}
@@ -174,7 +174,7 @@ function PayoutDialog({
         <DialogHeader>
           <DialogTitle>{t.cash.record}</DialogTitle>
           <DialogDescription>
-            {fill(t.cash.parcels, { count: ids.length })} · {t.cash.expected}: {formatDZD(expected, locale)}
+            {fill(t.cash.parcels, { count: ids.length })}. {t.cash.expected}: {formatDZD(expected, locale)}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3">

@@ -114,7 +114,8 @@ export function OrderEditor({
       setState(result);
       if (result.ok) {
         toast.success(result.number ? fill(t.orders.created, { number: `#${result.number}` }) : t.orders.updated);
-        router.push(doneHref ?? `/orders/${result.id}`);
+        if (doneHref) router.replace(doneHref);
+        else router.push(`/orders/${result.id}`);
       } else if (result.error) {
         toast.error(result.error === "notFound" ? t.orders.notFound : t.common.error);
       }

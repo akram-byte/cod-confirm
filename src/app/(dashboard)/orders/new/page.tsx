@@ -22,8 +22,8 @@ export default async function NewOrderPage({ searchParams }: PageProps<"/orders/
   ]);
   const { products, fees, wilayas } = await editorData(locale);
   const fromDraft = draft && products.some((p) => p.id === draft.productId) ? draft : null;
-  // The caller login has no order list: it comes from and goes back to the abandoned orders.
-  const back = role === "caller" ? "/confirmation/abandoned" : "/orders";
+  // The caller login has no order list: it goes back to its call list.
+  const back = role === "caller" ? "/confirmation" : "/";
   const draftFee = fromDraft?.wilayaCode ? (fees[fromDraft.wilayaCode]?.home ?? 0) : 0;
 
   return (

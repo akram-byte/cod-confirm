@@ -1,83 +1,39 @@
-import { CalendarCheck, PhoneCall, Users, Truck, Settings, type LucideIcon } from "lucide-react";
-import type { Dictionary } from "@/i18n/ar";
+import { ChartNoAxesColumn, Package, ReceiptText, Settings, type LucideIcon } from "lucide-react";
 
-export type NavKey = keyof Dictionary["pages"];
-export type GroupKey = "today" | "confirmation" | "delivery" | "customers" | "settings";
-export type TabKey = NavKey | "abandoned";
+export type GroupKey = "orders" | "products" | "profit" | "settings";
+export type TabKey = "today" | "allOrders" | "customers" | "products" | "stats" | "cash" | "settings";
 
-/**
- * Five places in the menu. Pages that belong together are tabs inside one place,
- * so the owner never has to guess where something lives.
- */
+/** Three places and the settings. Pages that belong together are tabs inside one place. */
 export const NAV: { key: GroupKey; href: string; icon: LucideIcon; tabs: { key: TabKey; href: string }[] }[] = [
   {
-    key: "today",
+    key: "orders",
     href: "/",
-    icon: CalendarCheck,
+    icon: ReceiptText,
     tabs: [
-      { key: "dashboard", href: "/" },
+      { key: "today", href: "/" },
+      { key: "allOrders", href: "/orders" },
+      { key: "customers", href: "/customers" },
+    ],
+  },
+  { key: "products", href: "/products", icon: Package, tabs: [{ key: "products", href: "/products" }] },
+  {
+    key: "profit",
+    href: "/stats",
+    icon: ChartNoAxesColumn,
+    tabs: [
       { key: "stats", href: "/stats" },
-    ],
-  },
-  {
-    key: "confirmation",
-    href: "/confirmation",
-    icon: PhoneCall,
-    tabs: [
-      { key: "confirmation", href: "/confirmation" },
-      { key: "abandoned", href: "/confirmation/abandoned" },
-      { key: "orders", href: "/orders" },
-    ],
-  },
-  {
-    key: "delivery",
-    href: "/delivery",
-    icon: Truck,
-    tabs: [
-      { key: "delivery", href: "/delivery" },
-      { key: "rescue", href: "/rescue" },
       { key: "cash", href: "/cash" },
     ],
   },
-  { key: "customers", href: "/customers", icon: Users, tabs: [{ key: "customers", href: "/customers" }] },
   { key: "settings", href: "/settings", icon: Settings, tabs: [{ key: "settings", href: "/settings" }] },
 ];
 
-/** The caller login (calls customers only): the call queue, abandoned orders and "Save the parcel". */
-const CALLER_NAV: typeof NAV = [
-  {
-    key: "confirmation",
-    href: "/confirmation",
-    icon: PhoneCall,
-    tabs: [
-      { key: "confirmation", href: "/confirmation" },
-      { key: "abandoned", href: "/confirmation/abandoned" },
-    ],
-  },
-  { key: "delivery", href: "/rescue", icon: Truck, tabs: [{ key: "rescue", href: "/rescue" }] },
-];
-
-export function navFor(caller: boolean) {
-  return caller ? CALLER_NAV : NAV;
-}
-
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
 
-/** The tab the pathname is on: the longest matching tab link wins ("/confirmation/abandoned" over "/confirmation"). */
+/** The menu place and the tab a page belongs to. */
 export function tabFor(pathname: string): { group: GroupKey; tab: TabKey } {
-  let best: { group: GroupKey; tab: TabKey; len: number } = { group: "today", tab: "dashboard", len: 0 };
   for (const g of NAV) {
-    for (const t of g.tabs) {
-      if (t.href !== "/" && under(pathname, t.href) && t.href.length > best.len) {
-        best = { group: g.key, tab: t.key, len: t.href.length };
-      }
-    }
+    for (const t of g.tabs) if (t.href !== "/" && under(pathname, t.href)) return { group: g.key, tab: t.key };
   }
-  return { group: best.group, tab: best.tab };
-}
-
-/** The page whose title names this screen (the phone header). */
-export function navKeyFor(pathname: string): NavKey {
-  const { tab } = tabFor(pathname);
-  return tab === "abandoned" ? "confirmation" : tab;
+  return { group: "orders", tab: "today" };
 }

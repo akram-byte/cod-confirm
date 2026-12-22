@@ -34,15 +34,17 @@ export async function saveDeliveryFees(rows: z.input<typeof feeRow>[]) {
   const parsed = z.array(feeRow).min(1).max(100).safeParse(rows);
   if (!parsed.success) return { ok: false };
   try {
-    await db.$transaction(
-      parsed.data.map((r) =>
+    await db.$transaction([
+      ...parsed.data.map((r) =>
         db.deliveryFee.upsert({
           where: { wilayaCode: r.wilayaCode },
           update: { homeFee: r.homeFee, deskFee: r.deskFee, active: r.active },
           create: r,
         }),
       ),
-    );
+      // Ticks "Delivery fees" in the get-started checklist.
+      db.settings.update({ where: { id: 1 }, data: { feesCheckedAt: new Date() } }),
+    ]);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
@@ -102,5 +104,21 @@ export async function removeCallerPassword(): Promise<CallerState> {
   } catch (e) {
     console.error("remove caller password failed", e);
     return { ok: false, error: "unknown" };
+  }
+}
+
+/** Get-started checklist on the home page: the default fees are right, or hide the list for good. */
+export async function updateSetup(change: "feesChecked" | "hide"): Promise<{ ok: boolean }> {
+  await requireOwner();
+  try {
+    await db.settings.update({
+      where: { id: 1 },
+      data: change === "hide" ? { setupHidden: true } : { feesCheckedAt: new Date() },
+    });
+    revalidatePath("/");
+    return { ok: true };
+  } catch (e) {
+    console.error("update setup failed", e);
+    return { ok: false };
   }
 }

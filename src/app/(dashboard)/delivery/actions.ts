@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
-import { moveOrders, setTracking } from "@/lib/delivery";
+import { moveOrders, setTracking, undoShipped } from "@/lib/delivery";
 import { desksFor, sendToCourier, setStopDesk, syncCourier } from "@/lib/courier";
 
 const moveSchema = z.object({
@@ -25,13 +25,28 @@ export async function moveDeliveryOrders(ids: string[], to: string) {
   }
 }
 
+/** "Undo" on the message shown after orders were marked as handed to the courier. */
+export async function undoHandOver(ids: string[]) {
+  await requireOwner();
+  const parsed = moveSchema.shape.ids.safeParse(ids);
+  if (!parsed.success) return { ok: false as const };
+  try {
+    const count = await undoShipped(parsed.data);
+    revalidatePath("/", "layout");
+    return { ok: count === parsed.data.length };
+  } catch (e) {
+    console.error("undo hand over failed", e);
+    return { ok: false as const };
+  }
+}
+
 export async function saveTracking(id: string, tracking: string) {
   await requireOwner();
   const parsed = z.string().trim().max(60).safeParse(tracking);
   if (!parsed.success) return { ok: false };
   try {
     await setTracking(id, parsed.data);
-    revalidatePath("/delivery");
+    revalidatePath("/");
     return { ok: true };
   } catch (e) {
     console.error("save tracking failed", e);
@@ -79,7 +94,7 @@ export async function chooseDesk(orderId: string, deskId: string) {
   await requireOwner();
   try {
     const ok = await setStopDesk(String(orderId), String(deskId));
-    if (ok) revalidatePath("/delivery");
+    if (ok) revalidatePath("/");
     return { ok };
   } catch (e) {
     console.error("choose desk failed", e);

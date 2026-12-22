@@ -5,6 +5,7 @@ import { closeDrafts } from "@/lib/drafts";
 import { normalizePhone } from "@/lib/phone";
 import { getCommune, getWilaya } from "@/lib/algeria";
 import { sendMetaPurchaseLater } from "@/lib/meta-capi";
+import { CALLABLE } from "@/lib/confirmation";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 
 export const ORDER_STATUSES = [
@@ -181,10 +182,11 @@ export async function createOrder(
 }
 
 /** Dashboard edit. Keeps the price snapshot when the product does not change. */
-export async function updateOrder(id: string, input: OrderInput, feeOverride: number) {
+export async function updateOrder(id: string, input: OrderInput, feeOverride: number, opts: { callableOnly?: boolean } = {}) {
   // Same line order as the edit page, which shows the first line.
   const existing = await db.order.findUnique({ where: { id }, include: { items: { orderBy: { id: "asc" } } } });
   if (!existing) return { error: "notFound" as const };
+  if (opts.callableOnly && !(CALLABLE as readonly string[]).includes(existing.status)) return { error: "notFound" as const };
   const r = await resolve(input, { allowInactiveProduct: true, feeOverride });
   if ("error" in r) return { error: r.error! };
   const { product, commune, deliveryFee } = r;
@@ -207,7 +209,8 @@ export async function updateOrder(id: string, input: OrderInput, feeOverride: nu
     });
     await tx.orderItem.deleteMany({ where: { orderId: id } });
     await tx.order.update({
-      where: { id },
+      // Checked again here: the order may have been confirmed or shipped in the meantime.
+      where: { id, ...(opts.callableOnly && { status: { in: [...CALLABLE] } }) },
       data: {
         customerId: customer.id,
         customerName: input.customerName,
@@ -250,6 +253,7 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   if (status === "DELIVERED") data.deliveredAt = now;
   if (status === "RETURNED") data.returnedAt = now;
   if (status !== "CALLBACK") data.callbackAt = null;
+  if (status !== "CANCELLED") data.cancelReason = null;
   await db.order.update({ where: { id }, data });
   if (status === "CONFIRMED") sendMetaPurchaseLater(id);
 }

@@ -143,9 +143,24 @@ export async function sendMetaPurchase(orderId: string): Promise<MetaSendResult>
   return "sent";
 }
 
-/** After the seller's click is answered: the call never waits for Meta. */
+/** Longer than the "Undo" button stays on screen: a Purchase sent to Meta cannot be taken back. */
+const UNDO_WAIT_MS = 15_000;
+
+/**
+ * After the seller's click is answered: the call never waits for Meta. An order confirmed by
+ * mistake and undone in time is no longer confirmed when this runs, so nothing is sent.
+ * If the server stops during the wait, the daily cron sends it.
+ */
 export function sendMetaPurchaseLater(orderId: string) {
-  after(() => sendMetaPurchase(orderId).catch((e) => console.error("meta capi failed", e)));
+  after(async () => {
+    try {
+      if (!(await capiSettings())) return;
+      await new Promise((r) => setTimeout(r, UNDO_WAIT_MS));
+      await sendMetaPurchase(orderId);
+    } catch (e) {
+      console.error("meta capi failed", e);
+    }
+  });
 }
 
 /** Daily cron: confirmed form orders whose Purchase did not go out (Meta down, token fixed later). */

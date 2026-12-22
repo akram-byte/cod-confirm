@@ -47,6 +47,15 @@ enum CallOutcome {
   CANCELLED
 }
 
+enum CancelReason {
+  PRICE
+  CHANGED_MIND
+  WRONG_NUMBER
+  DUPLICATE
+  FAKE
+  OTHER
+}
+
 // Single row (id = 1): store settings and the owner password.
 model Settings {
   id               Int      @id @default(1)
@@ -71,6 +80,9 @@ model Settings {
   wooSecret        String    @default("") // secret typed in the WooCommerce webhook
   shopifyLastAt    DateTime? // last order received from Shopify
   wooLastAt        DateTime? // last order received from WooCommerce
+  // "Get started" checklist on the home page.
+  feesCheckedAt    DateTime? // the seller edited the delivery fees or said they are right
+  setupHidden      Boolean   @default(false)
   updatedAt        DateTime @updatedAt
 }
 
@@ -159,6 +171,7 @@ model Order {
   note           String?
   confirmedAt    DateTime?
   cancelledAt    DateTime?
+  cancelReason   CancelReason? // picked on the call screen; empty when cancelled from the order page
   shippedAt      DateTime?
   deliveredAt    DateTime?
   returnedAt     DateTime?
@@ -197,6 +210,9 @@ model CallLog {
   order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   outcome   CallOutcome
   note      String?
+  // The order before this call, to undo a wrong click.
+  prevStatus     OrderStatus?
+  prevCallbackAt DateTime?
   createdAt DateTime    @default(now())
 
   @@index([orderId, createdAt])

@@ -75,7 +75,7 @@ export default async function CashPage() {
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium tabular-nums">
-                    {formatDate(p.receivedAt, locale)} · {fill(t.cash.parcels, { count: p._count.orders })}
+                    {formatDate(p.receivedAt, locale)} <span className="ms-2 font-normal text-muted-foreground">{fill(t.cash.parcels, { count: p._count.orders })}</span>
                   </p>
                   {p.note && <p className="truncate text-xs text-muted-foreground">{p.note}</p>}
                 </div>

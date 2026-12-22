@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { KpiStrip } from "@/components/stats/kpi-strip";
+import { OrderJourney } from "@/components/stats/order-outcomes";
 import { PageIntro } from "@/components/page-intro";
 import { OrdersChart, ProfitChart } from "@/components/stats/lazy-charts";
 import { RangePicker } from "@/components/stats/range-picker";
@@ -150,6 +151,48 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
           </div>
         </div>
       </div>
+
+      <div className="mt-3">
+        <OrderJourney
+          t={t}
+          locale={locale}
+          data={{
+            orders: s.orders,
+            pending: s.pending,
+            cancelled: s.cancelled,
+            confirmed: s.confirmed,
+            shipped: s.shipped,
+            delivered: s.delivered,
+            returned: s.returned,
+            sales: s.sales,
+            returnCosts: s.returnCosts,
+          }}
+        />
+      </div>
+
+      {s.cancelled > 0 && (
+        <section className="mt-3 rounded-xl bg-card p-5 ring-1 ring-border">
+          <h2 className="mb-3 text-base font-semibold">{t.stats.cancelReasonsTitle}</h2>
+          <ul className="space-y-3 text-sm">
+            {s.cancelReasons.map(({ reason, count }) => (
+              <li key={reason ?? "none"}>
+                <div className="flex justify-between gap-2">
+                  <span>{reason ? t.cancelReason[reason] : t.stats.cancelNoReason}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    <span className="font-medium text-foreground">{count}</span> · {pct(count / s.cancelled)}
+                  </span>
+                </div>
+                <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn("h-full rounded-full", reason ? "bg-data" : "bg-muted-foreground/40")}
+                    style={{ width: `${(count / s.cancelled) * 100}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mt-3">
         <ProductCosts rows={productReport.rows} generalAds={productReport.generalAds} t={t} locale={locale} />

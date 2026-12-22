@@ -94,6 +94,30 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Editing a store order keeps its other products and its total (store discounts)
 - [ ] Live test with a real Shopify store and a real WooCommerce site: one test order each
 
+## Phase 16 — Faster daily work (v2)
+- [x] Edit the order from the call screen (owner and caller; the caller only while the order waits for a call)
+- [x] Undo a call outcome (button for 10 seconds); the Meta Purchase waits 15 seconds so an undone confirmation is not sent
+- [x] Cancel reasons in one tap (keys 1 to 6), counted in Stats and shown on the order
+- [x] Settings split into 5 tabs; "get started" checklist on the home page (hidden for sellers who already have orders)
+- [x] Installable on a phone (manifest on dashboard and login only, steps in Settings → Account)
+- [ ] Install checked on a real Android phone and a real iPhone
+
+## Phase 17 — One order screen (v2)
+- [x] Home = four stages (to call, to send, on the road, to collect), list + order side by side, one main next-step button
+- [x] Instant actions: next order opens at once, saved in the background, comes back with a message when it fails, undo
+- [x] Menu of three places (Orders, Products, Profit) + Settings; old pages (delivery, rescue, abandoned) lead to the new screen
+- [x] Best time to call (from the seller's own calls), one written reason per order, customer history in words
+- [x] Same screen for the caller login: to call and parcels to save, no money totals
+
+## Phase 18 — Products that sell (next)
+- [ ] Sizes and colours, product photos, quantity offers; several products in one manual order
+
+## Phase 19 — Stock
+- [ ] Stock per size and colour: down when shipped, back when returned, low-stock alert
+
+## Phase 20 — Easy switching
+- [ ] Import orders from Excel / Google Sheets
+
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client
 - [x] `npm run db:seed-client`: new client starts with no demo products or orders

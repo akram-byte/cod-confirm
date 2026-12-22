@@ -23,7 +23,7 @@ export async function savePayout(input: z.input<typeof schema>) {
   try {
     const r = await recordPayout(ids, amount, day, note || null);
     if (!r) return { ok: false as const };
-    revalidatePath("/cash");
+    revalidatePath("/", "layout");
     return { ok: true as const, ...r };
   } catch (e) {
     console.error("save payout failed", e);
@@ -37,7 +37,7 @@ export async function removePayout(id: string) {
   if (!parsed.success) return { ok: false };
   try {
     const ok = await deletePayout(parsed.data);
-    revalidatePath("/cash");
+    revalidatePath("/", "layout");
     return { ok };
   } catch (e) {
     console.error("delete payout failed", e);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, Plus, ShoppingBag } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ShoppingBag } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -99,12 +99,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
 
   return (
     <>
-      <PageIntro title={t.pages.orders.title} description={t.pages.orders.description}>
-        <Link href="/orders/new" className={buttonVariants()}>
-          <Plus className="size-4" />
-          {t.orders.newOrder}
-        </Link>
-      </PageIntro>
+      <PageIntro title={t.pages.orders.title} description={t.pages.orders.description} />
 
       <OrderFilters
         statuses={ORDER_STATUSES.map((s) => ({ value: s, label: t.status[s] }))}

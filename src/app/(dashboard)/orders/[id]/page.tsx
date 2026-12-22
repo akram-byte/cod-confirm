@@ -192,6 +192,12 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
                     <dd className="tabular-nums">{formatDateTime(order.callbackAt, locale)}</dd>
                   </div>
                 )}
+                {order.status === "CANCELLED" && order.cancelReason && (
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">{t.stats.cancelReasons}</dt>
+                    <dd>{t.cancelReason[order.cancelReason]}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">{d.source}</dt>
                   <dd>{t.source[order.source]}</dd>

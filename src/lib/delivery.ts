@@ -51,6 +51,15 @@ export async function moveOrders(ids: string[], to: DeliveryMove): Promise<numbe
   return shipped.count + undone.count;
 }
 
+/** Takes back "handed to the courier" marked by hand. A parcel created at the courier really exists, so it stays. */
+export async function undoShipped(ids: string[]) {
+  const r = await db.order.updateMany({
+    where: { id: { in: ids }, status: "SHIPPED", courier: null },
+    data: { status: "CONFIRMED", shippedAt: null },
+  });
+  return r.count;
+}
+
 export async function setTracking(id: string, tracking: string) {
   await db.order.update({ where: { id }, data: { trackingNumber: tracking || null } });
 }

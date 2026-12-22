@@ -36,9 +36,10 @@ One install = one seller. To sell it, deploy a separate copy (and a separate dat
   (delivered sales − product cost − delivery fees − return costs − ad spend), daily ad spend entry
   (general or per product), charts, ad cost per delivered order per product, return report per wilaya.
 - **Caller login (optional)**: a second password for someone who calls customers for the seller. It only opens
-  the call queue, abandoned orders and "Save the parcel" (and adding a new order). No profit, stats, cash,
+  the order screen with "To call" and the parcels to save (and adding a new order). No profit, stats, cash,
   customers list or settings. Set or remove it in **Settings → Caller access**.
-- **Settings**: store name, products, delivery fees for all 69 wilayas, WhatsApp message, password.
+- **Products**: name, price, cost, order link.
+- **Settings**: store name, delivery fees for all 69 wilayas, WhatsApp message, password.
 
 ## Tech
 
@@ -301,7 +302,7 @@ then redeploy.
 ```
 prisma/              schema, migrations, seed, reset-password
 src/app/order/       public order form (no login)
-src/app/(dashboard)/ dashboard pages: orders, confirmation, customers, delivery, stats, settings
+src/app/(dashboard)/ dashboard pages; board/ is the order screen (home, four stages)
 src/app/login/       owner login
 src/lib/             business logic: orders, confirmation, customers, delivery, stats, auth
 src/i18n/            all text: ar.ts (default) and fr.ts

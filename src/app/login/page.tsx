@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
-  return { title: t.login.title };
+  return { title: t.login.title, manifest: "/manifest.webmanifest" };
 }
 
 export default async function LoginPage() {

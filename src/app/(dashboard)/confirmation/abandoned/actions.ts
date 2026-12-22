@@ -13,7 +13,7 @@ export async function saveDraftResult(input: z.input<typeof schema>) {
   if (!parsed.success) return { ok: false };
   try {
     const ok = await markDraft(parsed.data.id, parsed.data.result);
-    revalidatePath("/confirmation", "layout");
+    revalidatePath("/", "layout");
     return { ok };
   } catch (e) {
     console.error("save draft result failed", e);
