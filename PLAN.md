@@ -119,7 +119,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Goods received, recount, lost or damaged; history of every movement
 - [x] Low-stock warning (screen + Telegram), how many days are left and how many to order
 - [x] Sold-out sizes crossed out on the order form (can be turned off); "Send all" leaves out orders without a size or without stock
-- [ ] Neon: apply migrations `20261221120000_faster_calls` and `20261222120000_stock` before deploying
+- [x] Neon: migrations `20261221120000_faster_calls` and `20261222120000_stock` applied (2026-12-22)
 
 ## Phase 20 — Easy switching
 - [ ] Import orders from Excel / Google Sheets
