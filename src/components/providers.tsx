@@ -15,7 +15,7 @@ function StatusBarColor() {
   const { resolvedTheme } = useTheme();
   const pathname = usePathname();
   useEffect(() => {
-    const color = resolvedTheme === "dark" ? "#0c1524" : "#ffffff";
+    const color = resolvedTheme === "dark" ? "#18191b" : "#ffffff";
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
   }, [resolvedTheme, pathname]);
   return null;

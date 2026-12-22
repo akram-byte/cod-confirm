@@ -35,6 +35,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --text-color-primary: var(--primary-ink);
+  --text-color-data: var(--primary-ink);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -70,6 +72,7 @@
   --popover: #ffffff;
   --popover-foreground: #14233b;
   --primary: #1a56e8;
+  --primary-ink: #1a56e8;
   --primary-foreground: #ffffff;
   --secondary: #edf1f7;
   --secondary-foreground: #14233b;
@@ -122,58 +125,60 @@
 }
 
 .dark {
-  /* Navy at night: same blue, one step lighter so it reads on dark. */
-  --frame: #0c1524;
-  --background: #0c1524;
-  --foreground: #eef3fb;
-  --card: #121e32;
-  --card-foreground: #eef3fb;
-  --popover: #182740;
-  --popover-foreground: #eef3fb;
-  --primary: #7aa2ff;
-  --primary-foreground: #0a1530;
-  --secondary: #1b2a43;
-  --secondary-foreground: #eef3fb;
-  --muted: #17243a;
-  --muted-foreground: #a3b2c9;
-  --accent: #1d2d48;
-  --accent-foreground: #eef3fb;
+  /* Dark grey with no blue in it, and the same blue as in light mode. That blue is too deep for
+     small text on grey, so text and icons use a lighter tint of it (--primary-ink). */
+  --frame: #18191b;
+  --background: #18191b;
+  --foreground: #f1f2f4;
+  --card: #212225;
+  --card-foreground: #f1f2f4;
+  --popover: #292b2e;
+  --popover-foreground: #f1f2f4;
+  --primary: #1a56e8;
+  --primary-ink: #8aacff;
+  --primary-foreground: #ffffff;
+  --secondary: #2d2f33;
+  --secondary-foreground: #f1f2f4;
+  --muted: #292b2e;
+  --muted-foreground: #abaeb5;
+  --accent: #34363b;
+  --accent-foreground: #f1f2f4;
   --destructive: #ff7b88;
-  --border: #25354f;
-  --rule: #1e2d46;
-  --input: #3a4d6c;
-  --ring: #7aa2ff;
+  --border: #37393e;
+  --rule: #2e3034;
+  --input: #4b4e55;
+  --ring: #8aacff;
 
-  --data: #7aa2ff;
-  --hue-soft: #182b54;
-  --hue-track: #223b72;
-  --hue-mid: #4a72d6;
+  --data: #1a56e8;
+  --hue-soft: #222f52;
+  --hue-track: #2c4078;
+  --hue-mid: #7ea4f8;
   --hue-ink: #bcd0ff;
   --positive: #4ccf92;
   --negative: #ff7b88;
-  --pill-positive-bg: #10332a; --pill-positive-ink: #7fe0b2;
-  --pill-negative-bg: #3d1c2a; --pill-negative-ink: #ffa3ad;
-  --pill-warning-bg: #37290f;  --pill-warning-ink: #f7c56f;
-  --pill-info-bg: #12324a;     --pill-info-ink: #97d2f7;
-  --pill-neutral-bg: #1f2e47;  --pill-neutral-ink: #c5d0e1;
+  --pill-positive-bg: #173a2c; --pill-positive-ink: #7fe0b2;
+  --pill-negative-bg: #452329; --pill-negative-ink: #ffa3ad;
+  --pill-warning-bg: #3f3016;  --pill-warning-ink: #f7c56f;
+  --pill-info-bg: #1b3a50;     --pill-info-ink: #97d2f7;
+  --pill-neutral-bg: #34363b;  --pill-neutral-ink: #d0d2d7;
 
-  --chart-1: #7aa2ff;
-  --chart-2: #4a72d6;
-  --chart-3: #7aa2ff;
-  --chart-4: #223b72;
-  --chart-5: #a3b2c9;
-  --grid: #1e2d46;
+  --chart-1: #1a56e8;
+  --chart-2: #7ea4f8;
+  --chart-3: #1a56e8;
+  --chart-4: #2c4078;
+  --chart-5: #abaeb5;
+  --grid: #2e3034;
   --lift: none;
   --lift-panel: 0 0 40px rgb(0 0 0 / 0.5);
 
-  --sidebar: #0a1220;
-  --sidebar-foreground: #eef3fb;
-  --sidebar-primary: #7aa2ff;
-  --sidebar-primary-foreground: #0a1530;
-  --sidebar-accent: #182b54;
-  --sidebar-accent-foreground: #bcd0ff;
-  --sidebar-border: #1e2d46;
-  --sidebar-ring: #7aa2ff;
+  --sidebar: #131416;
+  --sidebar-foreground: #f1f2f4;
+  --sidebar-primary: #1a56e8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #292b2e;
+  --sidebar-accent-foreground: #8aacff;
+  --sidebar-border: #2e3034;
+  --sidebar-ring: #8aacff;
 }
 
 @layer base {

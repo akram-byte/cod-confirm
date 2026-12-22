@@ -7,6 +7,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { BrandMark, Wordmark } from "@/components/brand-mark";
 import { Count } from "@/components/count";
 import { NAV, SETTINGS, pageFor, type NavItem } from "@/components/nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,10 @@ export function SideBar({ storeName, toCall }: { storeName: string; toCall: numb
         ))}
       </nav>
       <div className="space-y-0.5">
-        {link(SETTINGS)}
+        <div className="flex items-center gap-1 max-lg:flex-col-reverse max-lg:gap-0.5">
+          <div className="min-w-0 flex-1 max-lg:w-full">{link(SETTINGS)}</div>
+          <ThemeToggle className="size-9 text-muted-foreground hover:bg-secondary max-lg:size-10 dark:hover:bg-secondary [&_svg]:size-[18px]" />
+        </div>
         <AccountMenu
           storeName=""
           trigger={<button type="button" className={cn(row, "w-full text-foreground/80 hover:bg-secondary hover:text-foreground")} aria-label={t.header.account} title={t.header.account} />}

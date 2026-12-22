@@ -8,6 +8,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { Count } from "@/components/count";
 import { PAGES, PHONE_KEYS, pageFor } from "@/components/nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -58,12 +59,13 @@ export function BottomBar({ storeName, toCall }: { storeName: string; toCall: nu
           </DialogHeader>
           <ul className="divide-y">
             {rest.map((p) => (
-              <li key={p.key}>
+              <li key={p.key} className="flex items-center">
                 <Link href={p.href} onClick={() => setOpen(false)} aria-current={p.key === active ? "page" : undefined} className={cn(line, p.key === active && "font-semibold text-primary")}>
                   <p.icon className={cn("size-5 shrink-0", p.key !== active && "text-muted-foreground")} />
                   <span className="flex-1">{t.nav[p.key]}</span>
                   <ChevronLeft className="size-5 text-muted-foreground ltr:rotate-180" />
                 </Link>
+                {p.key === "settings" && <ThemeToggle className="ms-2 size-11 text-muted-foreground [&_svg]:size-5" />}
               </li>
             ))}
             <li>

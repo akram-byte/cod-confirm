@@ -70,7 +70,7 @@ work is one click.
 - Same screens in Arabic (right to left, default) and French.
 
 ## Colors
-White and navy, with one blue. Values live in `src/app/globals.css`, with a dark set under `.dark`.
+White and navy, with one blue. Values live in `src/app/globals.css`, with a dark set under `.dark`: neutral dark grey (#18191b ground, #212225 cards) and the same blue. Blue text on dark uses the lighter tint `--primary-ink`.
 
 ### Primary
 - **Confirmi blue** (#1a56e8): the main action, links, the chosen item, the main data series.

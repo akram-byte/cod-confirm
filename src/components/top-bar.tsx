@@ -48,7 +48,8 @@ export function TopBar({ storeName, caller = false }: { storeName: string; calle
             <span className="block truncate text-lg font-semibold">{t.nav[page.key]}</span>
           )}
         </div>
-        <ThemeToggle className="size-10 text-muted-foreground md:size-9 [&_svg]:size-5" />
+        {/* The owner has it next to Settings; the caller has no menu. */}
+        {caller && <ThemeToggle className="size-10 text-muted-foreground md:size-9 [&_svg]:size-5" />}
         <Link href="/orders/new" aria-label={t.orders.newOrder} className={cn(buttonVariants({ variant: "outline" }), "h-10 gap-1.5 px-3 text-[15px] text-primary md:h-9", !showNew && "max-md:hidden")}>
           <Plus className="size-4 max-[380px]:size-5" />
           {/* Small phones: the plus alone, so the page name keeps its place. */}
