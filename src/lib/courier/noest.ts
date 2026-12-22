@@ -14,10 +14,10 @@ import type { CourierConfig, CourierKeys } from "./config";
 
 /*
  * Noest Express (Nord et Ouest), https://app.noest-dz.com, every path under /api/public.
- * Keys from the seller's Noest space: an API token and a user GUID (Settings → Courier).
+ * Keys from the seller's Noest space: an API token and a user GUID (Settings → Connectors).
  *
  * There is no official public API reference. Endpoints and fields follow the open-source
- * dzcouriers client (MIT); check them on a real account (Settings → Courier → Check connection,
+ * dzcouriers client (MIT); check them on a real account (Settings → Connectors → Check connection,
  * then one test parcel) before the first live shipment.
  *
  * - A new parcel is a draft until a second call validates it (valid/order). We validate right
@@ -333,7 +333,9 @@ export function noestCourier(cfg: CourierConfig): Courier {
     },
 
     async check(): Promise<CourierCheck> {
+      desksCache = null;
       const desks = await allDesks(k); // proves the keys work
+      if (desks.length === 0) throw new Error("Noest: réponse vide, aucun bureau reçu");
       const communes = WILAYAS.reduce((n, w) => n + w.communes.length, 0);
       const home = WILAYAS.find(
         (w) => w.code === homeWilayaCode(cfg.fromWilaya),

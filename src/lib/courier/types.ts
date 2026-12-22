@@ -1,6 +1,5 @@
 // Shared shape for every courier (Yalidine, ZR Express, EcoTrack couriers, the demo courier).
-
-export type CourierName = "yalidine" | "zrexpress" | "ecotrack" | "noest" | "demo";
+import type { CourierId } from "./fields";
 
 /** Path the app serves a courier's label from when the courier's own URL needs our secret keys. */
 export const COURIER_LABEL_PATH = "/delivery/courier-label/";
@@ -34,7 +33,7 @@ export type ParcelState = {
 
 export type Desk = { id: string; name: string; address: string };
 
-/** Result of the read-only connection check (Settings → Courier). Nothing is created at the courier. */
+/** Result of the read-only connection check (Settings → Connectors). Nothing is created at the courier. */
 export type CourierCheck = {
   courier: string;
   courierWilayas: number; // wilayas the courier knows
@@ -48,13 +47,13 @@ export type CourierCheck = {
 };
 
 export interface Courier {
-  name: CourierName;
+  name: CourierId;
   label: string; // shown on buttons: "Yalidine"
   createParcels(parcels: ParcelInput[]): Promise<CreateResult[]>;
   getStates(parcels: { tracking: string; sentAt: Date }[]): Promise<ParcelState[]>;
   getDesks(wilayaCode: number, wilayaName: string): Promise<Desk[]>;
   /** Reads the courier's wilayas, communes and stop desks and compares them with ours. Read-only. */
-  check(): Promise<CourierCheck>;
+  check(): Promise<CourierCheck>; // always asks the courier again, never a list kept in memory
   /** The label PDF, for couriers whose label URL needs our keys (served at courierLabelPath). */
   getLabel?(tracking: string): Promise<Uint8Array>;
 }

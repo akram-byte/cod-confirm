@@ -376,8 +376,9 @@ export function Board({
                       onClick={() =>
                         startSaving(async () => {
                           const res = await refreshCourierStatuses().catch(() => ({ ok: false as const }));
-                          if (res.ok) toast.success(fill(t.courier.refreshed, { delivered: res.delivered, returned: res.returned }));
-                          else toast.error(t.common.error);
+                          if (!res.ok) return void toast.error(t.common.error);
+                          toast.success(fill(t.courier.refreshed, { delivered: res.delivered, returned: res.returned }));
+                          if (res.unreachable.length > 0) toast.warning(fill(t.courier.unreachable, { couriers: res.unreachable.join(", ") }));
                         })
                       }
                     >

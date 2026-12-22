@@ -1,17 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { COURIER_CHOICES, type CourierChoice } from "./fields";
+import { courierFields, isCourierId, type CourierId } from "./fields";
 
 /*
- * The courier the seller picked in Settings, with its keys. Installs made before the picker
- * existed have nothing saved ("") and keep using the server environment (COURIER, YALIDINE_*,
- * ZREXPRESS_*, ECOTRACK_*, NOEST_*, COURIER_FROM_WILAYA). Picking "none" in Settings overrides
- * the environment.
+ * The couriers the seller connected in Settings, with their keys. Several can be connected: one
+ * (Settings.courier) takes the new parcels, the others keep following the parcels already sent.
+ * Installs with nothing saved ("") use the server environment (COURIER, YALIDINE_*, ZREXPRESS_*,
+ * ECOTRACK_*, NOEST_*, COURIER_FROM_WILAYA). "none" in Settings overrides the environment.
  */
 
 export type CourierKeys = Record<string, string>;
-export type CourierConfig = { name: Exclude<CourierChoice, "none">; keys: CourierKeys; fromWilaya: number };
+export type CourierConfig = { name: CourierId; keys: CourierKeys; fromWilaya: number };
 
 export type SavedCourier = { courier: string; keys: Record<string, CourierKeys>; fromWilaya: number };
 
@@ -48,15 +48,23 @@ export async function savedCourier(): Promise<SavedCourier> {
 export const courierConfig = cache(async (): Promise<CourierConfig | null> => {
   const s = await savedCourier();
   if (!s.courier) return fromEnv(); // nothing picked in the app yet
-  if (s.courier === "none" || !(COURIER_CHOICES as readonly string[]).includes(s.courier)) return null;
-  const name = s.courier as CourierConfig["name"];
-  return { name, keys: s.keys[name] ?? {}, fromWilaya: s.fromWilaya };
+  if (s.courier === "none" || !isCourierId(s.courier)) return null;
+  return { name: s.courier, keys: s.keys[s.courier] ?? {}, fromWilaya: s.fromWilaya };
 });
 
 /** The environment courier's name, so Settings can show it as the current choice. */
 export function envCourierName() {
   return fromEnv()?.name ?? null;
 }
+
+/** Every connected courier: all its keys are saved, or it is the one in use. */
+export const connectedCouriers = cache(async (): Promise<CourierConfig[]> => {
+  const [s, main] = await Promise.all([savedCourier(), courierConfig()]);
+  const others = Object.entries(s.keys).flatMap(([name, keys]): CourierConfig[] =>
+    isCourierId(name) && name !== main?.name && courierFields(name).every((f) => keys[f.id]) ? [{ name, keys, fromWilaya: s.fromWilaya }] : [],
+  );
+  return main ? [main, ...others] : others;
+});
 
 /**
  * Keys to start from for one courier: saved in Settings, else the server env (so an older install

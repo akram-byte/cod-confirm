@@ -52,6 +52,8 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 6. **Settings**
    - Store name, delivery fees per wilaya (home / stop desk),
      WhatsApp message template, password change.
+   - Connectors: a Connect button per courier (Yalidine, ZR Express, Noest, EcoTrack couriers), Shopify / WooCommerce, Telegram.
+     Courier keys are checked with the courier before they are saved. Several couriers can be connected; one takes the new parcels.
 7. **Products** (own menu place)
    - Name, price, cost, order link, sizes, colours, photos, quantity offers (2 for 5,000 DA).
 8. **Stock** (own menu place, started per product with a first count)

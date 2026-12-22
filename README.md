@@ -25,7 +25,7 @@ One install = one seller. To sell it, deploy a separate copy (and a separate dat
   InitiateCheckout and, when the order is saved, Purchase (Meta) / CompletePayment (TikTok) with the order
   total in DZD. The order id is the event id. Dashboard (manual) orders send nothing.
 - **Courier (optional: Yalidine, ZR Express, EcoTrack couriers, Noest)**: the seller picks the courier and pastes
-  its API keys in **Settings → Courier**. Then: send confirmed orders in one click (tracking number and label
+  its API keys in **Settings → Connectors**. Then: send confirmed orders in one click (tracking number and label
   come back), choose the stop desk for desk orders, statuses refresh on their own and parcels move to
   Delivered / Returned by themselves. "Demo" runs a fake courier for development and demos.
   Saving runs the **check connection** (keys and every commune against the courier's own list, nothing sent).
@@ -137,11 +137,14 @@ The evening summary runs from `vercel.json` (`0 20 * * *` = 21:00 Algiers). On a
 
 ## Courier setup
 
-The seller does it in **Settings → Courier**: pick the courier, paste the keys, pick the wilaya they ship
-from, Save. Saving runs the read-only connection check. Keys are stored in the database (Settings row);
-secret keys are never sent back to the browser (the form shows "saved", and an empty field keeps the saved
-key). Keys of another courier are kept, so switching back needs no retyping. Switching courier warns when
-parcels are still on the road with the old one (their statuses stop refreshing on their own).
+The seller does it in **Settings → Connectors → Delivery companies**: press Connect next to the courier, paste
+the API keys of their account, Connect. The app first signs in to the courier's real API (read-only) and saves
+the keys only when they are accepted. Keys are stored in the database (Settings row); secret keys are never
+sent back to the browser (the form shows "saved", and an empty field keeps the saved key).
+
+Several couriers can be connected at once. One takes the new parcels ("Use" switches it, which clears the stop
+desks already picked for unsent orders); the others keep refreshing the parcels already sent with them.
+Disconnecting deletes the keys and warns when parcels are still on the road.
 
 Older installs can still set the courier in the server environment (`COURIER`, the keys below and
 `COURIER_FROM_WILAYA`): it is used as long as nothing was saved in Settings, and its keys are pre-filled
@@ -150,9 +153,9 @@ when the seller saves there. Choosing "None (Excel export)" in Settings override
 ## Courier setup (Yalidine)
 
 1. In the seller's Yalidine account: *Développement → API*, copy the **API ID** and **API Token**.
-2. **Settings → Courier**: Yalidine, the two keys and the wilaya the seller ships from (required), Save
+2. **Settings → Connectors**: Yalidine, the two keys and the wilaya the seller ships from (required), Save
    (env: `COURIER=yalidine`, `YALIDINE_API_ID`, `YALIDINE_API_TOKEN`, `COURIER_FROM_WILAYA`).
-3. The **check connection** that runs on save (read-only, nothing is sent). It must say the keys are accepted,
+3. The **check connection** that runs on connect (read-only, nothing is sent). It must say the keys are accepted,
    show how many of the 1541 communes Yalidine knows, and list the ones it does not know (orders there would
    be refused). Communes of the new 2026 wilayas that Yalidine still files under the old wilaya are found
    by name and sent normally.
@@ -167,9 +170,9 @@ customer was told and takes its fee from the payout. With no courier, the delive
 
 1. In the seller's ZR Express space: *API / intégrations*, copy the **secret API key** and the **tenant id**.
    If the keys are refused, ask ZR Express to switch on API access for the account.
-2. **Settings → Courier**: ZR Express, the two keys, Save (env: `COURIER=zrexpress`, `ZREXPRESS_API_KEY`,
+2. **Settings → Connectors**: ZR Express, the two keys, Save (env: `COURIER=zrexpress`, `ZREXPRESS_API_KEY`,
    `ZREXPRESS_TENANT_ID`).
-3. The **check connection** that runs on save (read-only, nothing is sent): keys accepted, communes found,
+3. The **check connection** that runs on connect (read-only, nothing is sent): keys accepted, communes found,
    stop desks in the seller's wilaya. If it fails, the error message from ZR Express is shown.
 4. First live test: send **one** order and check it in the ZR Express space (name, phone, commune, stop desk,
    amount), then cancel it there. The endpoints follow an open-source SDK and have not yet been checked
@@ -183,10 +186,11 @@ Many couriers run on the EcoTrack platform; one setup works for all of them.
 
 1. In the seller's courier dashboard (`https://<courier>.ecotrack.dz`), copy the **API token**.
    If there is none, ask the courier to switch on API access.
-2. **Settings → Courier**: EcoTrack, the courier's name (shown in the app, e.g. `DHD`), its address (e.g.
-   `https://dhd.ecotrack.dz`) and the token, Save (env: `COURIER=ecotrack`, `ECOTRACK_NAME`, `ECOTRACK_URL`,
+2. **Settings → Connectors**: pick the courier and paste the token. The couriers whose address is known are in
+   `ECOTRACK_COMPANIES` (`src/lib/courier/fields.ts`); for any other one choose "Other company on EcoTrack" and add
+   its name and address (e.g. `https://golivri.ecotrack.dz`) (env: `COURIER=ecotrack`, `ECOTRACK_NAME`, `ECOTRACK_URL`,
    `ECOTRACK_TOKEN`).
-3. The **check connection** that runs on save (read-only): token accepted, communes found, communes with a
+3. The **check connection** that runs on connect (read-only): token accepted, communes found, communes with a
    stop desk in the seller's wilaya.
 4. First live test: send **one** order, check it in the courier dashboard (name, phone, commune, amount,
    stop desk), print its label, refresh statuses, then cancel it there.
@@ -199,9 +203,9 @@ not been checked against a real account yet, so do steps 3 and 4 before the clie
 ## Courier setup (Noest Express)
 
 1. In the seller's Noest space (`app.noest-dz.com`), copy the **API token** and the **user GUID**.
-2. **Settings → Courier**: Noest, the token and the GUID, Save (env: `COURIER=noest`, `NOEST_API_TOKEN`,
+2. **Settings → Connectors**: Noest, the token and the GUID, Save (env: `COURIER=noest`, `NOEST_API_TOKEN`,
    `NOEST_USER_GUID`).
-3. The **check connection** that runs on save (read-only): keys accepted, stop desks in the seller's wilaya.
+3. The **check connection** that runs on connect (read-only): keys accepted, stop desks in the seller's wilaya.
    Noest gives no commune list, so communes cannot be checked in advance: they are sent by name, and a
    commune Noest does not know comes back as a refusal with Noest's message.
 4. First live test: send **one** order, check it in the Noest space (name, phone, commune, amount, stop

@@ -14,16 +14,16 @@ import type { CourierConfig, CourierKeys } from "./config";
  * EcoTrack: one platform many Algerian couriers run on (DHD, Anderson, World Express, Golivri,
  * Negmar, Rocket, Speed Delivery…). Every courier has its own host (https://<name>.ecotrack.dz)
  * and gives the seller one API token in its EcoTrack dashboard. One adapter covers them all,
- * with three keys in Settings → Courier:
+ * with three keys in Settings → Connectors:
  *   name  = the courier's name shown in the app, e.g. "DHD"
- *   url   = the courier's host, e.g. https://dhd.ecotrack.dz
+ *   url   = the courier's host, e.g. https://golivri.ecotrack.dz (known couriers: fields.ts)
  *   token = the token (ask the courier to switch API access on if it is missing)
  *
  * There is no official public API reference. Confirmed by two open-source clients:
  * Bearer auth, GET api/v1/get/wilayas, POST api/v1/create/order (fields below),
  * GET api/v1/get/order/label?tracking= (PDF bytes). NOT confirmed: the commune list and
  * the tracking endpoint, so their answers are read loosely. Check them on a real account
- * (Settings → Courier → Check connection, then one test parcel) before the first live shipment.
+ * (Settings → Connectors → Check connection, then one test parcel) before the first live shipment.
  *
  * EcoTrack still uses the 58-wilaya list; communes of the new 2026 wilayas are found by name
  * (see match.ts). There is no bulk create (one call per parcel) and no named stop desk list:
@@ -70,10 +70,11 @@ type ETracking = {
 
 type Conn = { url: string; token: string; name: string };
 
-/** The courier's host, token and name from Settings → Courier. */
+/** The courier's host, token and name from Settings → Connectors. */
 function conn(k: CourierKeys): Conn {
   const name = k.name?.trim() || "EcoTrack";
-  const url = k.url?.trim().replace(/\/+$/, "");
+  // DHD moved: its old address redirects, and a redirect drops the token.
+  const url = k.url?.trim().replace(/\/+$/, "").replace(/^https:\/\/dhd\.ecotrack\.dz$/i, "https://platform.dhd-dz.com");
   const token = k.token?.trim();
   if (!url || !token)
     throw new Error(
@@ -131,6 +132,8 @@ async function call<T>(
     throw new Error(
       `${c.name}: token refusé (demandez à ${c.name} d'activer l'accès API)`,
     );
+  if (res.status === 404 && path.startsWith("get/"))
+    throw new Error(`${c.name}: aucune plateforme EcoTrack à ${c.url} (vérifiez l'adresse)`);
   if (res.status === 429)
     throw new Error(`${c.name}: trop de requêtes, réessayez dans une minute`);
   if (!res.ok) {
@@ -338,6 +341,9 @@ export function ecotrackCourier(cfg: CourierConfig): Courier {
 
     async getStates(parcels) {
       // One call per parcel; a parcel that fails to load is skipped and read again next time.
+      // When every one fails, the courier is not answering: say so instead of "nothing changed".
+      let errors = 0;
+      let lastError: unknown;
       const states = await pool(
         parcels,
         async (p): Promise<ParcelState | null> => {
@@ -364,10 +370,13 @@ export function ecotrackCourier(cfg: CourierConfig): Courier {
               : null;
           } catch (e) {
             console.error(`${label} tracking failed`, p.tracking, e);
+            errors++;
+            lastError = e;
             return null;
           }
         },
       );
+      if (parcels.length > 0 && errors === parcels.length) throw lastError;
       return states.filter((s): s is ParcelState => s !== null);
     },
 
@@ -379,6 +388,8 @@ export function ecotrackCourier(cfg: CourierConfig): Courier {
     },
 
     async check() {
+      wilayasCache.delete(c().url);
+      communesCache.delete(c().url);
       const r = await match.check(
         async (w) => (await desksIn(c(), w.id)).length,
         homeWilayaCode(cfg.fromWilaya),

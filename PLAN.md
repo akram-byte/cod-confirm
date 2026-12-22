@@ -130,6 +130,12 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Phone: "Start calling" button, full-screen order with progress, swipe to the next one
 - [x] Stats split into Summary / Products / Wilayas / Ads; Settings shows one subject at a time
 
+## Phase 22 — Connectors
+- [x] Settings → Connectors: a Connect button per courier; keys are checked with the courier's API before they are saved
+- [x] EcoTrack couriers (DHD, Anderson, World Express, Golivri…) connect with only their token
+- [x] Several couriers connected at once: one takes new parcels, the others keep refreshing theirs
+- [ ] First connection and first parcel with a real account of each courier (not code)
+
 ## Phase 20 — Easy switching
 - [ ] Import orders from Excel / Google Sheets
 

@@ -8,7 +8,8 @@ import { yalidineCourier } from "./yalidine";
 import { zrexpressCourier } from "./zrexpress";
 import { ecotrackCourier } from "./ecotrack";
 import { noestCourier } from "./noest";
-import { courierConfig, type CourierConfig } from "./config";
+import { connectedCouriers, courierConfig, type CourierConfig } from "./config";
+import { ECOTRACK_COMPANIES } from "./fields";
 import { isFailedAttempt, type Courier, type Desk, type ParcelInput } from "./types";
 import { notifyFailedAttempts } from "@/lib/telegram";
 
@@ -27,13 +28,25 @@ export function courierFor(cfg: CourierConfig): Courier {
       return noestCourier(cfg);
     case "demo":
       return demoCourier(cfg);
+    default: {
+      // DHD, Anderson…: EcoTrack with the address already known.
+      const { label, url } = ECOTRACK_COMPANIES[cfg.name];
+      return { ...ecotrackCourier({ ...cfg, keys: { ...cfg.keys, name: label, url } }), name: cfg.name };
+    }
   }
 }
 
-/** The courier picked in Settings (or set in the server env), or null when the seller exports Excel by hand. */
+/** The courier that takes the new parcels, or null when the seller exports Excel by hand. */
 export async function getCourier(): Promise<Courier | null> {
   const cfg = await courierConfig();
   return cfg ? courierFor(cfg) : null;
+}
+
+/** A courier's label PDF for one of our parcels, read with the keys of the courier that has it. Null when there is none. */
+export async function courierLabel(tracking: string): Promise<Uint8Array | null> {
+  const order = await db.order.findFirst({ where: { trackingNumber: tracking, courier: { not: null } }, select: { courier: true } });
+  const cfg = order && (await connectedCouriers()).find((c) => c.name === order.courier);
+  return (cfg && (await courierFor(cfg).getLabel?.(tracking))) ?? null;
 }
 
 export type SendResult = {
@@ -103,17 +116,40 @@ export async function sendToCourier(ids: string[]): Promise<SendResult> {
   return result;
 }
 
+type SyncResult = { delivered: number; returned: number };
+
 /**
- * Reads the status of every parcel on the road and closes the ones the courier
- * delivered or returned. Returns how many orders changed to DELIVERED / RETURNED.
+ * Reads the status of every parcel on the road, at each connected courier, and closes the ones
+ * delivered or returned. One courier that does not answer never stops the others: its name comes
+ * back in `unreachable`. Throws when none answered.
  */
-export async function syncCourier(): Promise<{ checked: number; delivered: number; returned: number; failed: number }> {
-  const courier = await getCourier();
-  if (!courier) return { checked: 0, delivered: 0, returned: 0, failed: 0 };
+export async function syncCourier(): Promise<SyncResult & { unreachable: string[] }> {
+  const couriers = (await connectedCouriers()).map(courierFor);
+  const out = { delivered: 0, returned: 0, unreachable: [] as string[] };
+  if (couriers.length === 0) return out;
+  let lastError: unknown;
+  for (const courier of couriers) {
+    try {
+      const r = await syncOne(courier);
+      out.delivered += r.delivered;
+      out.returned += r.returned;
+    } catch (e) {
+      console.error(`courier sync failed: ${courier.name}`, e);
+      lastError = e;
+      out.unreachable.push(courier.label);
+    }
+  }
+  if (out.unreachable.length === couriers.length) throw lastError;
+  await db.settings.update({ where: { id: 1 }, data: { courierSyncedAt: new Date() } });
+  return out;
+}
+
+async function syncOne(courier: Courier): Promise<SyncResult> {
   const orders = await db.order.findMany({
     where: { status: "SHIPPED", courier: courier.name, trackingNumber: { not: null } },
     select: { id: true, trackingNumber: true, shippedAt: true, updatedAt: true, courierStatus: true },
   });
+  if (orders.length === 0) return { delivered: 0, returned: 0 };
   const byTracking = new Map(orders.map((o) => [o.trackingNumber!, o]));
   const states = await courier.getStates(orders.map((o) => ({ tracking: o.trackingNumber!, sentAt: o.shippedAt ?? o.updatedAt })));
 
@@ -136,9 +172,8 @@ export async function syncCourier(): Promise<{ checked: number; delivered: numbe
     if (s.outcome === "RETURNED") returned.push(o.id);
   }
   const [d, r] = await Promise.all([moveOrders(delivered, "DELIVERED"), moveOrders(returned, "RETURNED")]);
-  await db.settings.update({ where: { id: 1 }, data: { courierSyncedAt: new Date() } });
   if (failed.length > 0) await notifyFailedAttempts(failed).catch((e) => console.error("telegram failed-attempt alert failed", e));
-  return { checked: orders.length, delivered: d, returned: r, failed: failed.length };
+  return { delivered: d, returned: r };
 }
 
 export async function desksFor(wilayaCode: number): Promise<Desk[]> {

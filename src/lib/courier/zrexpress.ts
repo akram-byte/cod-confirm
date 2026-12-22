@@ -12,7 +12,7 @@ import type { CourierConfig, CourierKeys } from "./config";
 
 /*
  * ZR Express API (https://api.zrexpress.app, docs at docs.zrexpress.app).
- * Keys from the ZR Express space → API / intégrations: a secret key and a tenant id (Settings → Courier).
+ * Keys from the ZR Express space → API / intégrations: a secret key and a tenant id (Settings → Connectors).
  * If the keys are refused, ZR Express has to switch API access on for the account.
  *
  * Endpoints and field names follow the open-source dz-delivery SDK; check them
@@ -382,6 +382,7 @@ export function zrexpressCourier(cfg: CourierConfig): Courier {
     },
 
     async check() {
+      wilayasCache = communesCache = null;
       const r = await match.check(
         async (w) => (await desksIn(k, w.id)).length,
         homeWilayaCode(cfg.fromWilaya),

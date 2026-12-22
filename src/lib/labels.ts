@@ -1,6 +1,6 @@
 import "server-only";
 import { PDFDocument, rgb } from "pdf-lib";
-import { getCourier } from "@/lib/courier";
+import { courierLabel } from "@/lib/courier";
 import { COURIER_LABEL_PATH } from "@/lib/courier/types";
 
 /*
@@ -20,9 +20,9 @@ async function fetchPdf(url: string, origin: string): Promise<Uint8Array> {
   let bytes: Uint8Array;
   if (url.startsWith(COURIER_LABEL_PATH)) {
     // Labels that need the courier's keys (EcoTrack, Noest): read them from the courier directly.
-    const courier = await getCourier();
-    if (!courier?.getLabel) throw new Error("courier has no label");
-    bytes = await courier.getLabel(decodeURIComponent(url.slice(COURIER_LABEL_PATH.length)));
+    const label = await courierLabel(decodeURIComponent(url.slice(COURIER_LABEL_PATH.length)));
+    if (!label) throw new Error("courier has no label");
+    bytes = label;
   } else {
     const full = new URL(url, origin);
     if (full.protocol !== "https:" && full.origin !== origin) throw new Error("bad label url");

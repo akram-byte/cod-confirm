@@ -6,7 +6,7 @@ import type { CourierConfig, CourierKeys } from "./config";
 
 /*
  * Yalidine API v1 (https://api.yalidine.app/v1), keys from yalidine.app → Développement
- * (Settings → Courier: API ID + API token, and the wilaya the seller ships from).
+ * (Settings → Connectors: API ID + API token, and the wilaya the seller ships from).
  * Field names follow the official API as used by the community SDKs; check them
  * against a real account before the first live shipment.
  *
@@ -33,7 +33,11 @@ function headers(k: CourierKeys) {
 async function call<T>(k: CourierKeys, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { ...init, headers: headers(k), signal: AbortSignal.timeout(20_000), cache: "no-store" });
   if (res.status === 401 || res.status === 403) throw new Error("Yalidine: clés API refusées");
-  if (res.status === 429) throw new Error("Yalidine: trop de requêtes, réessayez dans une minute");
+  if (res.status === 429) {
+    // Also how Yalidine says "API access disabled due to repeated quota violations".
+    const why = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+    throw new Error(`Yalidine: trop de requêtes, réessayez dans une minute${why ? ` (${why.slice(0, 120)})` : ""}`);
+  }
   if (!res.ok) throw new Error(`Yalidine HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json() as Promise<T>;
 }
@@ -172,6 +176,7 @@ export function yalidineCourier(cfg: CourierConfig): Courier {
     },
 
     async check() {
+      wilayasCache = communesCache = null;
       const r = await match.check(async (w) => (await desksIn(w.id)).length, homeWilayaCode(cfg.fromWilaya));
       return { courier: "Yalidine", ...r };
     },
