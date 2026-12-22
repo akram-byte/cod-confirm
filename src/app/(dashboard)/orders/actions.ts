@@ -24,6 +24,7 @@ function parse(formData: FormData) {
   return orderInputSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity"),
+    variantIds: formData.getAll("variantId"),
     customerName: formData.get("customerName"),
     phone: formData.get("phone"),
     wilayaCode: formData.get("wilayaCode"),

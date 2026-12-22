@@ -73,7 +73,7 @@ export async function getAbandoned(now = Date.now()) {
       status: { in: [...OPEN_STATUSES] },
       updatedAt: { lt: new Date(now - ABANDON_AFTER_MS), gt: new Date(now - SHOW_DAYS * DAY_MS) },
     },
-    include: { product: { select: { name: true, price: true } } },
+    include: { product: { select: { name: true, price: true, offers: { select: { quantity: true, total: true } } } } },
     orderBy: { updatedAt: "asc" },
     take: 200,
   });

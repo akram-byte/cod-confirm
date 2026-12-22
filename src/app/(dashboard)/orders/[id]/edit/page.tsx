@@ -5,7 +5,7 @@ import { getDictionary, getLocale } from "@/i18n/server";
 import { fill } from "@/i18n/config";
 import { BackLink } from "@/components/back-link";
 import { OrderEditor } from "../../order-editor";
-import { editorData } from "../../editor-data";
+import { editedItems, editorData } from "../../editor-data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
@@ -34,8 +34,7 @@ export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/
         wilayas={wilayas}
         fees={fees}
         initial={{
-          productId: item?.productId ?? "",
-          quantity: item?.quantity ?? 1,
+          ...editedItems(order.items, order.subtotal),
           customerName: order.customerName,
           phone: order.phone,
           location: {
@@ -46,7 +45,6 @@ export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/
           },
           deliveryFee: order.deliveryFee,
           note: order.note ?? "",
-          unitPrice: item?.unitPrice,
         }}
       />
     </div>

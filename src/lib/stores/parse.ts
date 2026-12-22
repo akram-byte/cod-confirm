@@ -8,7 +8,8 @@ import { normalizePhone } from "@/lib/phone";
  * "check the address", because the caller confirms every order by phone anyway.
  */
 
-export type StoreItem = { name: string; sku: string; quantity: number; unitPrice: number };
+/** options: the size and colour as the store names them, e.g. ["42", "Noir"]. */
+export type StoreItem = { name: string; options: string[]; sku: string; quantity: number; unitPrice: number };
 
 export type StoreOrder = {
   externalId: string;
@@ -116,6 +117,7 @@ export function parseShopify(body: unknown): StoreOrder | null {
     total: dzd(o.total_price),
     items: list(o.line_items).map((l) => ({
       name: str(l.title) || str(l.name),
+      options: str(l.variant_title).split(" / ").map((s) => s.trim()).filter((s) => s && s !== "Default Title"),
       sku: str(l.sku),
       quantity: Math.max(1, Math.round(Number(l.quantity) || 1)),
       unitPrice: dzd(l.price),
@@ -147,13 +149,22 @@ export function parseWoo(body: unknown): StoreOrder | null {
     total: dzd(o.total),
     items: list(o.line_items).map((l) => {
       const quantity = Math.max(1, Math.round(Number(l.quantity) || 1));
-      return { name: str(l.name), sku: str(l.sku), quantity, unitPrice: dzd(l.price) || Math.round(dzd(l.total) / quantity) };
+      // A variation is named "Baskets - 42, Noir"; the product's own name and the choices come apart.
+      const options = Number(l.variation_id) > 0 ? list(l.meta_data).filter((m) => str(m.key) && !str(m.key).startsWith("_")).map((m) => str(m.display_value) || str(m.value)).filter(Boolean) : [];
+      return { name: str(l.parent_name) || str(l.name), options, sku: str(l.sku), quantity, unitPrice: dzd(l.price) || Math.round(dzd(l.total) / quantity) };
     }),
     note: str(o.customer_note),
   };
 }
 
 export type Place = { wilayaCode: number; communeId: number; communeName: string; matched: boolean };
+
+/** Our size / colour for the options of a store line: every option must match one, in any order. */
+export function matchVariant<V extends { size: string; color: string; active: boolean }>(options: string[], variants: V[]): V | undefined {
+  const given = options.map(norm).filter(Boolean);
+  const of = (v: V) => [v.size, v.color].filter(Boolean).map(norm);
+  return variants.find((v) => v.active && of(v).every((x) => given.includes(x)) && (of(v).length > 0 || !variants.some((x) => x.active && of(x).length > 0)));
+}
 
 /** Wilaya code from "DZ-16", "16", "16 - Alger", or a wilaya name. */
 function findWilaya(text: string): Wilaya | undefined {

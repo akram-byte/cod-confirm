@@ -13,7 +13,7 @@ import { z } from "zod";
 
 export type PublicOrderState =
   | { ok: true; number: number; id: string; total: number; track: string }
-  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "unknown" };
+  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "soldOut" | "unknown" };
 
 // 5 orders per device (IP) every 15 minutes.
 const MAX_ORDERS = 5;
@@ -26,6 +26,7 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
   const parsed = orderInputSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity"),
+    variantIds: formData.getAll("variantId"),
     customerName: formData.get("customerName"),
     phone: formData.get("phone"),
     wilayaCode: formData.get("wilayaCode"),
@@ -52,6 +53,8 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
     });
     if ("error" in result) {
       if (result.error === "product") return { ok: false, error: "unavailable" };
+      if (result.error === "soldOut") return { ok: false, error: "soldOut" };
+      if (result.error === "variant") return { ok: false, errors: { variantIds: "variant" } };
       return { ok: false, errors: { [result.error === "commune" ? "communeId" : "wilayaCode"]: result.error } };
     }
     revalidatePath("/orders");

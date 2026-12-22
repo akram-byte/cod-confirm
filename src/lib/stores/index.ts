@@ -3,7 +3,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { findDuplicate } from "@/lib/orders";
 import { Prisma } from "@/generated/prisma/client";
-import { matchPlace, norm, type StoreItem, type StoreOrder } from "./parse";
+import { itemName } from "@/lib/variants";
+import { matchPlace, matchVariant, norm, type StoreItem, type StoreOrder } from "./parse";
 
 export type StoreSource = "SHOPIFY" | "WOOCOMMERCE";
 
@@ -26,18 +27,26 @@ function slugFor(name: string) {
   return `${s.length >= 3 ? s : "p"}-${randomBytes(3).toString("hex")}`;
 }
 
+const productSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  cost: true,
+  variants: { select: { id: true, size: true, color: true, active: true } },
+} satisfies Prisma.ProductSelect;
+
 /**
  * Our product for a store line: same slug as the store SKU, or same name. A product we don't
  * know is added (inactive, so it gets no public order form) with the store price, so stats
  * and profit work; the seller can set its cost in Settings.
  */
-async function productFor(item: StoreItem, known: { id: string; name: string; slug: string; cost: number }[]) {
+async function productFor(item: StoreItem, known: Prisma.ProductGetPayload<{ select: typeof productSelect }>[]) {
   const sku = item.sku.toLowerCase();
   const found = known.find((p) => (sku && p.slug === sku) || norm(p.name) === norm(item.name));
   if (found) return found;
   const created = await db.product.create({
-    data: { name: item.name.slice(0, 100) || "—", slug: slugFor(item.name), price: item.unitPrice, active: false },
-    select: { id: true, name: true, slug: true, cost: true },
+    data: { name: item.name.slice(0, 100) || "—", slug: slugFor(item.name), price: item.unitPrice, active: false, variants: { create: {} } },
+    select: productSelect,
   });
   known.push(created);
   return created;
@@ -53,8 +62,8 @@ export async function saveStoreOrder(source: StoreSource, o: StoreOrder) {
 
   const settings = await db.settings.findUnique({ where: { id: 1 }, select: { courierFromWilaya: true } });
   const place = matchPlace(o.wilayaText, o.communeText, settings?.courierFromWilaya || 16);
-  const known = await db.product.findMany({ select: { id: true, name: true, slug: true, cost: true } });
-  const items = o.items.length > 0 ? o.items : [{ name: "—", sku: "", quantity: 1, unitPrice: Math.max(0, o.total - o.shippingFee) }];
+  const known = await db.product.findMany({ select: productSelect });
+  const items = o.items.length > 0 ? o.items : [{ name: "—", options: [], sku: "", quantity: 1, unitPrice: Math.max(0, o.total - o.shippingFee) }];
   const lines = [];
   for (const i of items) lines.push({ item: i, product: await productFor(i, known) });
 
@@ -90,7 +99,9 @@ export async function saveStoreOrder(source: StoreSource, o: StoreOrder) {
         items: {
           create: lines.map(({ item, product }) => ({
             productId: product.id,
-            productName: item.name || product.name,
+            // Not matched: the caller sees what the customer chose and picks the size during the call.
+            variantId: matchVariant(item.options, product.variants)?.id ?? null,
+            productName: itemName(item.name || product.name, { size: item.options.join(" / "), color: "" }),
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             unitCost: product.cost,

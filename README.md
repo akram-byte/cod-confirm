@@ -38,7 +38,10 @@ One install = one seller. To sell it, deploy a separate copy (and a separate dat
 - **Caller login (optional)**: a second password for someone who calls customers for the seller. It only opens
   the order screen with "To call" and the parcels to save (and adding a new order). No profit, stats, cash,
   customers list or settings. Set or remove it in **Settings → Caller access**.
-- **Products**: name, price, cost, order link.
+- **Products**: name, price, cost, order link, sizes, colours, photos (kept in the database), quantity offers.
+- **Stock**: count a product once, then its pieces per size and colour follow the orders by themselves (reserved when
+  confirmed, off the shelf when shipped, back when returned). Goods received, recount, losses, history, low-stock
+  warning on Telegram. Products never counted work as before.
 - **Settings**: store name, delivery fees for all 69 wilayas, WhatsApp message, password.
 
 ## Tech
@@ -103,7 +106,7 @@ You need Node.js 20+ and a free [Neon](https://neon.tech) PostgreSQL database (S
 - [ ] **Settings → Store**: the client's store name (it shows on the order form and in WhatsApp messages).
 - [ ] Seeded with `npm run db:seed-client` (no demo data). Never run `db:reset-demo` on a client database:
       it deletes every order and customer.
-- [ ] **Settings → Products**: add the real products (price + cost).
+- [ ] **Products**: add the real products (price, cost, sizes, colours, photos), then count them in **Stock**.
 - [ ] **Settings → Delivery fees**: the client's real fees per wilaya (home / stop desk).
 - [ ] **Settings → WhatsApp message**: check the text with the client.
 - [ ] Optional: Telegram alerts, Meta / TikTok Pixel IDs, courier keys (see below).

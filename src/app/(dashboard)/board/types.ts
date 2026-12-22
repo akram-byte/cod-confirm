@@ -25,7 +25,18 @@ export type BoardRow = {
   commune: string;
   address: string;
   deliveryType: "HOME" | "DESK" | null;
-  items: { name: string; quantity: number; unitPrice: number }[];
+  items: {
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    photo: string | null;
+    /** Pieces to sell of this size and colour; null when the stock is not followed or no longer matters. */
+    left: number | null;
+  }[];
+  /** A size or colour still has to be asked. */
+  needsChoice: boolean;
+  /** Fewer pieces than ordered (to send: after the orders confirmed before this one). */
+  short: boolean;
   deliveryFee: number | null;
   total: number;
   status: OrderStatus | null;

@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
+import { ProductPhoto } from "@/components/product-photo";
 import { formatDZD } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Fees } from "@/components/orders/location-fields";
@@ -62,6 +63,7 @@ export function OrderDetail({
   const [opening, startOpening] = useTransition();
   const money = (n: number) => formatDZD(n, locale);
   const href = boardHref(base, stage, row.id);
+  const discount = row.items.reduce((n, i) => n + i.unitPrice * i.quantity, 0) + (row.deliveryFee ?? 0) - row.total;
   const isCall = row.kind === "order" && stage === "call";
 
   const answer = useCallback(
@@ -161,14 +163,28 @@ export function OrderDetail({
           <>
             <dl className="mt-5 text-[15px]">
               {row.items.map((i, n) => (
-                <div key={n} className="flex justify-between gap-4 border-b py-2">
-                  <dt className="min-w-0">
-                    <bdi>{i.name}</bdi>
-                    {i.quantity > 1 && <span className="font-semibold tabular-nums"> ×{i.quantity}</span>}
+                <div key={n} className="flex items-center justify-between gap-4 border-b py-2">
+                  <dt className="flex min-w-0 items-center gap-3">
+                    {i.photo && <ProductPhoto id={i.photo} className="size-12" />}
+                    <span className="min-w-0">
+                      <bdi>{i.name}</bdi>
+                      {i.quantity > 1 && <span className="font-semibold tabular-nums"> ×{i.quantity}</span>}
+                      {i.left !== null && (
+                        <span className={cn("block text-sm", i.left < i.quantity ? "text-negative" : "text-muted-foreground")}>
+                          {i.left > 0 ? fill(t.stock.leftCount, { count: i.left }) : t.stock.soldOut}
+                        </span>
+                      )}
+                    </span>
                   </dt>
                   <dd className="shrink-0 tabular-nums">{money(i.unitPrice * i.quantity)}</dd>
                 </div>
               ))}
+              {discount > 0 && (
+                <div className="flex justify-between gap-4 border-b py-2 text-positive">
+                  <dt>{t.orderFields.discount}</dt>
+                  <dd className="shrink-0 tabular-nums">−{money(discount)}</dd>
+                </div>
+              )}
               {row.deliveryFee !== null && (
                 <div className="flex justify-between gap-4 border-b py-2 text-muted-foreground">
                   <dt>{t.orderFields.deliveryFee}</dt>
@@ -370,6 +386,8 @@ function Warnings({ row }: { row: BoardRow }) {
   if (h.blacklisted) lines.push({ tone: "bad", text: t.risk.blacklistedHint });
   if (h.returned > 0) lines.push({ tone: "bad", text: fill(t.board.history.returned, { count: h.returned }) });
   if (h.cancelled > 1) lines.push({ tone: "warn", text: fill(t.board.history.cancelled, { count: h.cancelled }) });
+  if (row.short) lines.push({ tone: "bad", text: row.status === "CONFIRMED" ? t.board.shortToSend : t.board.shortToCall });
+  if (row.needsChoice) lines.push({ tone: "warn", text: t.board.needsChoiceHint });
   if (row.flags.duplicate) lines.push({ tone: "warn", text: `${t.orders.duplicate}: ${t.orders.duplicateHint}` });
   if (row.flags.addressCheck) lines.push({ tone: "warn", text: t.orders.addressCheckHint });
   if (row.flags.fastFill) lines.push({ tone: "warn", text: fill(t.orders.fastFillHint, { seconds: row.flags.fillSeconds }) });

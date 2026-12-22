@@ -1,9 +1,9 @@
-import { ChartNoAxesColumn, Package, ReceiptText, Settings, type LucideIcon } from "lucide-react";
+import { Boxes, ChartNoAxesColumn, Package, ReceiptText, Settings, type LucideIcon } from "lucide-react";
 
-export type GroupKey = "orders" | "products" | "profit" | "settings";
-export type TabKey = "today" | "allOrders" | "customers" | "products" | "stats" | "cash" | "settings";
+export type GroupKey = "orders" | "products" | "stock" | "profit" | "settings";
+export type TabKey = "today" | "allOrders" | "customers" | "products" | "stock" | "stats" | "cash" | "settings";
 
-/** Three places and the settings. Pages that belong together are tabs inside one place. */
+/** Four places and the settings. Pages that belong together are tabs inside one place. */
 export const NAV: { key: GroupKey; href: string; icon: LucideIcon; tabs: { key: TabKey; href: string }[] }[] = [
   {
     key: "orders",
@@ -16,6 +16,7 @@ export const NAV: { key: GroupKey; href: string; icon: LucideIcon; tabs: { key: 
     ],
   },
   { key: "products", href: "/products", icon: Package, tabs: [{ key: "products", href: "/products" }] },
+  { key: "stock", href: "/stock", icon: Boxes, tabs: [{ key: "stock", href: "/stock" }] },
   {
     key: "profit",
     href: "/stats",

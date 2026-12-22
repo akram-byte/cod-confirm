@@ -15,7 +15,7 @@ import { logout } from "@/app/login/actions";
 import { NAV, tabFor } from "@/components/nav";
 import { cn } from "@/lib/utils";
 
-/** The whole menu in one line: three places, the order search, settings and the account. */
+/** The whole menu in one line: four places, the order search, settings and the account. */
 export function TopBar({ storeName, toCall, caller = false }: { storeName: string; toCall: number; caller?: boolean }) {
   const { t, locale } = useI18n();
   const pathname = usePathname();

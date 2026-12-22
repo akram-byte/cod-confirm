@@ -22,17 +22,22 @@ import {
 import { Field } from "@/components/field";
 import { LocationFields, feeFor, type Fees, type LocationValue } from "@/components/orders/location-fields";
 import { QuantityInput } from "@/components/orders/quantity-input";
+import { PieceSelects } from "@/components/orders/piece-selects";
+import { idsOf, picksFrom, shortOf, type Choice, type Picks } from "@/components/orders/pieces";
 import { translateErrors, withoutError } from "@/components/orders/error-text";
 import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { formatDZD } from "@/lib/money";
+import { hasOptions, priceFor, variantText, type Offer } from "@/lib/variants";
 import type { WilayaOption } from "@/lib/wilaya-options";
 import { saveOrder, type SaveOrderState } from "./actions";
 
-export type EditorProduct = { id: string; name: string; price: number; active: boolean };
+export type EditorProduct = { id: string; name: string; price: number; active: boolean; choices: Choice[]; offers: Offer[] };
 export type EditorInitial = {
   productId: string;
   quantity: number;
+  /** Size and colour of each piece, "" when not chosen. */
+  variantIds?: string[];
   customerName: string;
   phone: string;
   location: LocationValue;
@@ -40,6 +45,8 @@ export type EditorInitial = {
   note: string;
   /** Price snapshot kept when the product is not changed. */
   unitPrice?: number;
+  /** Price of those pieces on this order (an offer, a store discount), kept while their number stays. */
+  subtotal?: number;
 };
 
 export function OrderEditor({
@@ -66,6 +73,7 @@ export function OrderEditor({
   const [state, setState] = useState<SaveOrderState | null>(null);
   const [productId, setProductId] = useState(initial.productId);
   const [quantity, setQuantity] = useState(initial.quantity);
+  const [picks, setPicks] = useState<Picks>(() => picksFrom(initial.variantIds ?? []));
   const [name, setName] = useState(initial.customerName);
   const [phone, setPhone] = useState(initial.phone);
   const [location, setLocation] = useState(initial.location);
@@ -75,7 +83,16 @@ export function OrderEditor({
   const product = products.find((p) => p.id === productId);
   const unitPrice =
     productId === initial.productId && initial.unitPrice !== undefined ? initial.unitPrice : (product?.price ?? 0);
-  const subtotal = unitPrice * quantity;
+  const subtotal =
+    productId === initial.productId && quantity === initial.quantity && initial.subtotal !== undefined
+      ? initial.subtotal
+      : priceFor(unitPrice, product?.offers ?? [], quantity);
+  const options = !!product && hasOptions(product.choices);
+  // A product without sizes has one choice, taken by itself.
+  const ids = product ? (options ? idsOf(picks, quantity) : idsOf({ 0: product.choices[0]?.id ?? "" }, quantity)) : [];
+  // Changing the number of an order already counted as reserved would warn twice: only a new choice is checked.
+  const changed = quantity !== initial.quantity || ids.join() !== (initial.variantIds ?? []).join();
+  const short = product && changed ? shortOf(product.choices, ids) : [];
   const feeNumber = Number(fee) || 0;
   const errors = state && !state.ok ? translateErrors(t, state.errors) : {};
 
@@ -96,6 +113,7 @@ export function OrderEditor({
     const fd = new FormData();
     fd.set("productId", productId);
     fd.set("quantity", String(quantity));
+    for (const id of ids) fd.append("variantId", id);
     fd.set("customerName", name);
     fd.set("phone", phone);
     fd.set("wilayaCode", location.wilayaCode);
@@ -142,6 +160,7 @@ export function OrderEditor({
               value={productId}
               onChange={(e) => {
                 setProductId(e.target.value);
+                setPicks(e.target.value === initial.productId ? picksFrom(initial.variantIds ?? []) : {});
                 clear("productId");
               }}
               aria-invalid={!!errors.productId}
@@ -149,7 +168,7 @@ export function OrderEditor({
               <NativeSelectOption value="">—</NativeSelectOption>
               {products.map((p) => (
                 <NativeSelectOption key={p.id} value={p.id}>
-                  {p.name} — {formatDZD(p.price, locale)} {!p.active ? t.orders.editor.inactiveProduct : ""}
+                  {`\u2068${p.name}\u2069 (${formatDZD(p.price, locale)})`} {!p.active ? t.orders.editor.inactiveProduct : ""}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -158,6 +177,23 @@ export function OrderEditor({
             <QuantityInput id="quantity" value={quantity} onChange={setQuantity} />
           </Field>
         </div>
+
+        {options && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t.orderFields.option}</p>
+            <PieceSelects choices={product.choices} quantity={quantity} picks={picks} onChange={setPicks} />
+          </div>
+        )}
+        {short.length > 0 && (
+          <p className="rounded-md bg-[var(--pill-warning-bg)] px-3 py-1.5 text-sm text-[var(--pill-warning-ink)]">
+            {short.map((c) => (
+              <span key={c.id} className="block">
+                {variantText(c) && <><bdi>{variantText(c)}</bdi>: </>}
+                {fill(t.stock.notEnough, { count: Math.max(0, c.left!) })}
+              </span>
+            ))}
+          </p>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="customerName" label={t.orderFields.name} error={errors.customerName}>

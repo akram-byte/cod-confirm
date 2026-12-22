@@ -7,7 +7,9 @@ import { statsFor } from "@/lib/customers";
 import { formatAgo, formatDateTime } from "@/lib/format";
 import { formatDZD } from "@/lib/money";
 import { abandonedDrafts } from "@/lib/today-counts";
+import { stockLevels } from "@/lib/stock";
 import { trackPath } from "@/lib/tracking";
+import { hasOptions, priceFor } from "@/lib/variants";
 import { whatsappUrl } from "@/lib/whatsapp";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/config";
@@ -18,7 +20,10 @@ import { joinText, type BoardRow, type Section, type Stage } from "./types";
 const LIMIT = 300;
 
 const include = {
-  items: { orderBy: { id: "asc" } },
+  items: {
+    orderBy: { id: "asc" },
+    include: { product: { select: { trackStock: true, photos: { orderBy: { position: "asc" }, select: { id: true, color: true } } } } },
+  },
   calls: { orderBy: { createdAt: "desc" }, take: 5 },
   customer: { select: { blacklisted: true } },
 } satisfies Prisma.OrderInclude;
@@ -65,7 +70,38 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
     db.settings.findUnique({ where: { id: 1 }, select: { storeName: true, whatsappTemplate: true } }),
     baseUrl(),
   ]);
-  const stats = await statsFor([...new Set(entries.map((e) => e.order.customerId))]);
+  const productIds = stage === "road" ? [] : [...new Set(entries.flatMap((e) => e.order.items.flatMap((i) => i.productId ?? [])))];
+  const [stats, levels] = await Promise.all([
+    statsFor([...new Set(entries.map((e) => e.order.customerId))]),
+    productIds.length > 0 ? stockLevels(productIds) : null,
+  ]);
+  // Orders to send share the shelf, first confirmed first served.
+  const shelf = new Map([...(levels?.values() ?? [])].flat().map((l) => [l.id, l.shelf]));
+
+  const itemsOf = (o: FullOrder) => {
+    let needsChoice = false;
+    let short = false;
+    const items = o.items.map((i) => {
+      const variants = (i.productId && levels?.get(i.productId)) || [];
+      const v = variants.find((l) => l.id === i.variantId);
+      if (hasOptions(variants.filter((l) => l.active)) && !v?.size && !v?.color) needsChoice = true;
+      let left: number | null = null;
+      if (v && i.product?.trackStock) {
+        if (stage === "ship") {
+          const rest = (shelf.get(v.id) ?? 0) - i.quantity;
+          if (rest < 0) short = true;
+          else shelf.set(v.id, rest);
+        } else {
+          left = v.left;
+          if (v.left < i.quantity) short = true;
+        }
+      }
+      const photos = i.product?.photos ?? [];
+      const photo = (v?.color && photos.find((p) => p.color === v.color)) || photos[0];
+      return { name: i.productName, quantity: i.quantity, unitPrice: i.unitPrice, photo: photo?.id ?? null, left };
+    });
+    return { items, needsChoice, short };
+  };
 
   // Messages go to the customer: same language as the seller's WhatsApp template.
   const template = settings?.whatsappTemplate ?? "";
@@ -100,7 +136,7 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
       commune: communeText(o.wilayaCode, o.communeId, o.communeName),
       address: o.address ?? "",
       deliveryType: o.deliveryType,
-      items: o.items.map((i) => ({ name: i.productName, quantity: i.quantity, unitPrice: i.unitPrice })),
+      ...itemsOf(o),
       deliveryFee: o.deliveryFee,
       total: o.total,
       status: o.status,
@@ -141,7 +177,7 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
   });
 
   const draftRows = drafts.map((d): BoardRow => {
-    const total = d.product.price * d.quantity;
+    const total = priceFor(d.product.price, d.product.offers, d.quantity);
     return {
       id: d.id,
       v: d.updatedAt.getTime(),
@@ -156,7 +192,9 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
       commune: communeText(d.wilayaCode, d.communeId, ""),
       address: "",
       deliveryType: null,
-      items: [{ name: d.product.name, quantity: d.quantity, unitPrice: d.product.price }],
+      items: [{ name: d.product.name, quantity: d.quantity, unitPrice: d.product.price, photo: null, left: null }],
+      needsChoice: false,
+      short: false,
       deliveryFee: null,
       total,
       status: null,

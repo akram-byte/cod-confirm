@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { sendMetaPurchaseLater } from "@/lib/meta-capi";
+import { checkLowStockLater } from "@/lib/stock";
 import type { CallOutcome, CancelReason, Prisma } from "@/generated/prisma/client";
 
 /** Orders that can still get a call outcome. */
@@ -53,7 +54,10 @@ export async function logCall(
     return { ok: true, callId: call.id } as const;
   });
   // Confirmed by phone = a real buyer: tell Meta (after the reply, never blocks the call screen).
-  if (result.ok && outcome === "CONFIRMED") sendMetaPurchaseLater(orderId);
+  if (result.ok && outcome === "CONFIRMED") {
+    sendMetaPurchaseLater(orderId);
+    checkLowStockLater();
+  }
   return result;
 }
 

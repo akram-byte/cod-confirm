@@ -10,7 +10,7 @@ import { countToRescue, stageTotals } from "@/lib/today-counts";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { fill } from "@/i18n/config";
 import { UnpaidList } from "../cash/cash-list";
-import { editorData } from "../orders/editor-data";
+import { editedItems, editorData } from "../orders/editor-data";
 import { Board } from "./board";
 import type { BoardEditor } from "./detail";
 import { loadRows } from "./load";
@@ -68,8 +68,7 @@ async function WorkStage({ stage, sp, caller, base }: { stage: Exclude<Stage, "m
         orderId: order.id,
         ...(await editorData(locale, item?.productId ?? undefined)),
         initial: {
-          productId: item?.productId ?? "",
-          quantity: item?.quantity ?? 1,
+          ...editedItems(order.items, order.subtotal),
           customerName: order.customerName,
           phone: order.phone,
           location: {
@@ -80,7 +79,6 @@ async function WorkStage({ stage, sp, caller, base }: { stage: Exclude<Stage, "m
           },
           deliveryFee: order.deliveryFee,
           note: order.note ?? "",
-          unitPrice: item?.unitPrice,
         },
       };
     }

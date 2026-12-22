@@ -50,8 +50,13 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
    - Profit = delivered sales − product cost − delivery fees − return costs − ad spend (ad spend entered manually by day).
    - Simple charts, date range filter.
 6. **Settings**
-   - Store name, products (name, price, cost, slug, active), delivery fees per wilaya (home / stop desk),
+   - Store name, delivery fees per wilaya (home / stop desk),
      WhatsApp message template, password change.
+7. **Products** (own menu place)
+   - Name, price, cost, order link, sizes, colours, photos, quantity offers (2 for 5,000 DA).
+8. **Stock** (own menu place, started per product with a first count)
+   - Pieces per size and colour: at home, reserved (confirmed, not sent), for sale (at home − reserved), on the road.
+   - A shipped parcel takes its pieces off the shelf, a returned one puts them back. Low-stock warning.
 
 ### Order statuses
 `NEW` → `CONFIRMED` | `NO_ANSWER` (retry) | `CALLBACK` (scheduled) | `CANCELLED`
@@ -61,7 +66,7 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 - Multiple users / agents / roles, multi-store, subscriptions or billing.
 - Delivery company APIs (Yalidine, ZR Express…): v1 uses Excel/CSV export.
 - Automatic WhatsApp bot (WhatsApp Business API needs Meta approval and costs money).
-- Stock management, landing page builder.
+- Landing page builder.
 
 ## Tech stack
 - **Next.js (App Router) + TypeScript**

@@ -13,6 +13,7 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import type { OrderStatus, CallOutcome, DeliveryType } from "../src/generated/prisma/enums";
+import { itemName } from "../src/lib/variants";
 import algeria from "../src/data/algeria.json";
 
 const db = new PrismaClient({
@@ -53,6 +54,24 @@ const PRODUCTS = [
   { slug: "aspirateur-voiture-portable", name: "Aspirateur voiture portable", price: 2900, cost: 1100, description: "Sans fil, 120 W, filtre lavable" },
   { slug: "tapis-yoga-antiderapant", name: "Tapis de yoga antidérapant", price: 2200, cost: 800, description: "Épaisseur 6 mm, sangle de transport offerte" },
 ];
+
+// Sizes, colours, offers and stock for a few demo products. The others show how it looks before the first count.
+const sizes = (list: string[], stock: number[]) => list.map((size, i) => ({ size, position: i, stock: stock[i] }));
+const DEMO_VARIANTS: Record<string, { size?: string; color?: string; position?: number; stock?: number }[]> = {
+  "baskets-running-homme": ["Noir", "Blanc"].flatMap((color, c) =>
+    sizes(["40", "41", "42", "43", "44", "45"], c ? [6, 9, 2, 8, 5, 0] : [12, 15, 18, 11, 3, 4]).map((v) => ({ ...v, color, position: v.position * 2 + c })),
+  ),
+  "sac-a-dos-antivol": [
+    { color: "Noir", position: 0, stock: 22 },
+    { color: "Gris", position: 1, stock: 14 },
+    { color: "Bleu marine", position: 2, stock: 2 },
+  ],
+  "montre-connectee-sport": [{ stock: 46 }],
+  "ecouteurs-bluetooth": [{ stock: 31 }],
+};
+const DEMO_OFFERS: Record<string, { quantity: number; total: number }[]> = {
+  "ecouteurs-bluetooth": [{ quantity: 2, total: 5600 }, { quantity: 3, total: 7800 }],
+};
 
 // Slugs of the earlier Arabic demo products: hidden (not deleted) so old orders keep working.
 const LEGACY_SLUGS = ["montre-classique", "ensemble-cuisine", "creme-visage"];
@@ -111,7 +130,10 @@ async function main() {
   // 3. Demo products
   const products = [];
   for (const p of PRODUCTS) {
-    products.push(await db.product.upsert({ where: { slug: p.slug }, update: {}, create: p }));
+    products.push(await db.product.upsert({ where: { slug: p.slug }, update: {}, create: { ...p,
+          variants: { create: (DEMO_VARIANTS[p.slug] ?? [{}]).map(({ size, color, position }) => ({ size, color, position })) },
+          offers: { create: DEMO_OFFERS[p.slug] },
+        }, include: { variants: true } }));
   }
   await db.product.updateMany({ where: { slug: { in: LEGACY_SLUGS } }, data: { active: false } });
   console.log(`✓ ${products.length} demo products`);
@@ -147,6 +169,7 @@ async function main() {
     const commune = pick(wilaya.communes);
     const product = pick(products);
     const quantity = rand() < 0.2 ? 2 : 1;
+    const variant = pick(product.variants);
     const deliveryType: DeliveryType = rand() < 0.7 ? "HOME" : "DESK";
     const fee = fees.get(wilaya.code)!;
     const deliveryFee = deliveryType === "HOME" ? fee.homeFee : fee.deskFee;
@@ -205,13 +228,27 @@ async function main() {
         deliveredAt: status === "DELIVERED" ? at(60) : null,
         returnedAt: status === "RETURNED" ? at(72) : null,
         items: {
-          create: [{ productId: product.id, productName: product.name, quantity, unitPrice: product.price, unitCost: product.cost }],
+          create: [{ productId: product.id, variantId: variant.id, productName: itemName(product.name, variant), quantity, unitPrice: product.price, unitCost: product.cost }],
         },
         calls: { create: calls },
       },
     });
   }
   console.log(`✓ ${statuses.length} demo orders`);
+
+  // Counted after the orders exist: parcels already sent are not on the shelf.
+  for (const p of products) {
+    const counts = DEMO_VARIANTS[p.slug];
+    if (!counts) continue;
+    for (const { size = "", color = "", stock = 0 } of counts) {
+      const v = p.variants.find((x) => x.size === size && x.color === color);
+      if (!v || stock === 0) continue;
+      await db.productVariant.update({ where: { id: v.id }, data: { stock } });
+      await db.stockMove.create({ data: { variantId: v.id, delta: stock, stockAfter: stock, reason: "COUNTED" } });
+    }
+    await db.product.update({ where: { id: p.id }, data: { trackStock: true } });
+  }
+  console.log("✓ Demo stock");
 
   // 5. Ad spend for the last 14 days
   for (let d = 0; d < 14; d++) {

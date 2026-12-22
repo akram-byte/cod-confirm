@@ -10,6 +10,7 @@ import { baseUrl } from "@/lib/base-url";
 import { ar } from "@/i18n/ar";
 import { fr } from "@/i18n/fr";
 import { fill, isLocale, type Locale } from "@/i18n/config";
+import { itemName } from "@/lib/variants";
 
 /*
  * Telegram alerts (free, no approval). One bot per install: its token is
@@ -171,6 +172,18 @@ export async function notifyFailedAttempts(orderIds: string[]) {
   // Runs after the response too (background sync), where request headers may be gone.
   const base = await baseUrl().catch(() => "");
   await send(s.telegramChatId, lines.join("\n"), base ? { text: t.failedOpen, url: `${base}/rescue` } : undefined);
+}
+
+/** Sizes that are running out, in one message. */
+export async function sendLowStock(items: { name: string; size: string; color: string; left: number }[]) {
+  const s = await db.settings.findUnique({ where: { id: 1 }, select: { telegramChatId: true, telegramLocale: true } });
+  if (!s?.telegramChatId) return;
+  const t = dict(s.telegramLocale);
+  const lines = items
+    .slice(0, 30)
+    .map((i) => `📦 \u2068${esc(itemName(i.name, i))}\u2069: <b>${i.left > 0 ? fill(t.stockLeft, { count: i.left }) : t.stockOut}</b>`);
+  const base = await baseUrl().catch(() => "");
+  await send(s.telegramChatId, [`<b>${esc(t.stockTitle)}</b>`, "", ...lines].join("\n"), base ? { text: t.stockOpen, url: `${base}/stock` } : undefined);
 }
 
 /** Evening summary of today (Algiers time). Returns false when nothing was sent. */

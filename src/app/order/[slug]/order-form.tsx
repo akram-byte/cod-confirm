@@ -14,6 +14,11 @@ import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { formatDZD } from "@/lib/money";
 import type { WilayaOption } from "@/lib/wilaya-options";
+import { PieceSelects } from "@/components/orders/piece-selects";
+import { idsOf, pickOf, shortOf, type Choice, type Picks } from "@/components/orders/pieces";
+import { Swatch } from "@/components/product-photo";
+import { colorHex, colorsOf, priceFor, sizesOf, variantText, type Offer } from "@/lib/variants";
+import { cn } from "@/lib/utils";
 import { trackCheckoutStart, trackOrder, type PixelProduct } from "@/components/pixels";
 import { normalizePhone } from "@/lib/phone";
 import { savePublicDraft, submitPublicOrder, type PublicOrderState } from "./actions";
@@ -34,24 +39,32 @@ function deviceId() {
   }
 }
 
-export function PublicOrderForm({
-  product,
-  wilayas,
-  fees,
-  purchaseOnConfirm = false,
-}: {
+export type OrderFormProps = {
   product: PixelProduct;
+  /** Sizes and colours; one empty choice for a product without them. */
+  choices: Choice[];
+  offers: Offer[];
+  onColor: (color: string) => void;
   wilayas: WilayaOption[];
   fees: Fees;
   /** Meta Conversions API on: the browser sends Lead, the server sends Purchase on confirmation. */
   purchaseOnConfirm?: boolean;
-}) {
+};
+
+export function PublicOrderForm({ product, choices, offers, wilayas, fees, onColor, purchaseOnConfirm = false }: OrderFormProps) {
   const { t, locale } = useI18n();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<PublicOrderState | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const sizes = sizesOf(choices);
+  const colors = colorsOf(choices);
+  const options = sizes.length > 0 || colors.length > 0;
+  const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : "");
+  const [color, setColor] = useState(colors.length === 1 ? colors[0] : "");
+  // Pieces after the first one, when they differ from it.
+  const [others, setOthers] = useState<Picks>({});
   const [location, setLocation] = useState<LocationValue>(EMPTY_LOCATION);
   const started = useRef(false);
   // Fake-order signals: when the form was first touched.
@@ -80,7 +93,21 @@ export function PublicOrderForm({
 
   const clear = (...fields: string[]) => setResult((r) => withoutError(r, fields));
   const fee = feeFor(fees, location);
-  const subtotal = product.price * quantity;
+  const find = (s: string, c: string) => choices.find((v) => v.size === s && v.color === c);
+  const first = options ? find(size, color) : choices[0];
+  const picks: Picks = { ...others, 0: first?.id ?? "" };
+  const ids = idsOf(picks, quantity);
+  const short = shortOf(choices, ids);
+  const subtotal = priceFor(product.price, offers, quantity);
+
+  function choose(nextSize: string, nextColor: string) {
+    // The colour kept from another size may be sold out in this one.
+    const c = nextColor && find(nextSize, nextColor)?.left === 0 ? "" : nextColor;
+    setSize(nextSize);
+    setColor(c);
+    if (c && c !== color) onColor(c);
+    clear("variantIds");
+  }
   const errors = result && !result.ok ? translateErrors(t, result.errors) : {};
   const formError =
     result && !result.ok && result.error
@@ -88,6 +115,8 @@ export function PublicOrderForm({
         ? t.publicOrder.tooMany
         : result.error === "unavailable"
           ? t.publicOrder.unavailable
+          : result.error === "soldOut"
+            ? t.publicOrder.justSoldOut
           : t.common.error
       : null;
 
@@ -112,6 +141,7 @@ export function PublicOrderForm({
           onClick={() => {
             setResult(null);
             setQuantity(1);
+            setOthers({});
             draftToken.current = "";
           }}
         >
@@ -123,16 +153,23 @@ export function PublicOrderForm({
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Said next to the buttons, without waiting for the server.
+    if (ids.some((id) => !id)) {
+      setResult({ ok: false, errors: { variantIds: "variant" } });
+      document.getElementById("options")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     const fd = new FormData(e.currentTarget);
     fd.set("productId", product.id);
     fd.set("quantity", String(quantity));
+    for (const id of ids) fd.append("variantId", id);
     fd.set("customerName", name);
     fd.set("phone", phone);
     fd.set("wilayaCode", location.wilayaCode);
     fd.set("communeId", location.communeId);
     fd.set("deliveryType", location.deliveryType);
     fd.set("address", location.deliveryType === "HOME" ? location.address : "");
-    if (startedAt.current) fd.set("fillMs", String(Date.now() - startedAt.current));
+    if (started.current) fd.set("fillMs", String(Math.round(e.timeStamp - startedAt.current)));
     fd.set("deviceId", deviceId());
     // The ad click id (?fbclid=…) is in the page address; the server uses it for the Meta Conversions API.
     fd.set("pageUrl", window.location.href);
@@ -150,10 +187,10 @@ export function PublicOrderForm({
   return (
     <form
       onSubmit={onSubmit}
-      onFocusCapture={() => {
+      onFocusCapture={(e) => {
         if (started.current) return;
         started.current = true;
-        startedAt.current = Date.now();
+        startedAt.current = e.timeStamp;
         trackCheckoutStart(product);
       }}
       className="space-y-4"
@@ -166,6 +203,85 @@ export function PublicOrderForm({
           <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         </label>
       </div>
+
+      {options && (
+        <div id="options" className="space-y-4">
+          {sizes.length > 0 && (
+            <Chips
+              label={t.orderFields.size}
+              chosen={size}
+              values={sizes.map((s) => ({ value: s, off: choices.filter((c) => c.size === s).every((c) => c.left === 0) }))}
+              onPick={(s) => choose(s, color)}
+            />
+          )}
+          {colors.length > 0 && (
+            <Chips
+              label={t.orderFields.color}
+              chosen={color}
+              swatches
+              // Before a size is chosen, a colour is off only when every size of it is gone.
+              values={colors.map((c) => ({ value: c, off: choices.filter((v) => v.color === c && (!size || v.size === size)).every((v) => v.left === 0) }))}
+              onPick={(c) => choose(size, c)}
+            />
+          )}
+          {errors.variantIds && (
+            <p role="alert" className="text-sm text-destructive">
+              {errors.variantIds}
+            </p>
+          )}
+          {first && first.left !== null && first.left > 0 && first.left <= 3 && short.length === 0 && (
+            <p className="text-sm font-medium text-[var(--pill-warning-ink)]">{fill(t.publicOrder.fewLeft, { count: first.left })}</p>
+          )}
+        </div>
+      )}
+
+      <Field id="quantity" label={t.orderFields.quantity} error={errors.quantity}>
+        {offers.length > 0 && (
+          <div role="radiogroup" aria-label={t.publicOrder.offersLabel} className="mb-2 grid gap-2">
+            {[{ quantity: 1, total: product.price }, ...offers].map((o) => {
+              const saved = product.price * o.quantity - o.total;
+              const on = o.quantity === quantity;
+              return (
+                <button
+                  key={o.quantity}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setQuantity(o.quantity)}
+                  className={cn(
+                    "flex min-h-13 items-center gap-3 rounded-lg border px-3.5 py-2 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    on ? "border-primary bg-hue-soft ring-1 ring-primary" : "border-input hover:bg-muted",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium">{o.quantity === 1 ? t.publicOrder.onePiece : fill(t.publicOrder.pieces, { count: o.quantity })}</span>
+                    {saved > 0 && <span className="block text-sm text-positive tabular-nums">{fill(t.publicOrder.youSave, { amount: formatDZD(saved, locale) })}</span>}
+                  </span>
+                  <span className="shrink-0 text-base font-semibold tabular-nums">{formatDZD(o.total, locale)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <QuantityInput id="quantity" value={quantity} onChange={setQuantity} large />
+      </Field>
+
+      {options && quantity > 1 && pickOf(picks, 0) && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t.publicOrder.otherPieces}</p>
+          <PieceSelects choices={choices} quantity={quantity} picks={picks} from={1} blockSoldOut large onChange={(p) => setOthers(p)} />
+        </div>
+      )}
+      {short.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          {short.map((c) => (
+            <span key={c.id} className="block">
+              {variantText(c) && <><bdi>{variantText(c)}</bdi>: </>}
+              {fill(t.publicOrder.fewLeft, { count: c.left! })}
+            </span>
+          ))}
+        </p>
+      )}
 
       <Field id="customerName" label={t.orderFields.name} error={errors.customerName}>
         <Input
@@ -213,10 +329,6 @@ export function PublicOrderForm({
         large
       />
 
-      <Field id="quantity" label={t.orderFields.quantity} error={errors.quantity}>
-        <QuantityInput id="quantity" value={quantity} onChange={setQuantity} large />
-      </Field>
-
       <dl className="space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">{t.orderFields.subtotal}</dt>
@@ -238,10 +350,51 @@ export function PublicOrderForm({
         </p>
       )}
 
-      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" className="h-12 w-full text-base" disabled={pending || short.length > 0}>
         {pending && <Loader2 className="size-4 animate-spin" />}
         {pending ? t.publicOrder.submitting : t.publicOrder.submit}
       </Button>
     </form>
+  );
+}
+
+/** Big buttons for a thumb. What is sold out stays visible, crossed out. */
+function Chips({
+  label,
+  values,
+  chosen,
+  onPick,
+  swatches = false,
+}: {
+  label: string;
+  values: { value: string; off: boolean }[];
+  chosen: string;
+  onPick: (v: string) => void;
+  swatches?: boolean;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium">{label}</p>
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+        {values.map(({ value, off }) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={value === chosen}
+            disabled={off}
+            onClick={() => onPick(value)}
+            className={cn(
+              "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3.5 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              value === chosen ? "border-primary bg-hue-soft font-semibold ring-1 ring-primary" : "border-input hover:bg-muted",
+              off && "text-muted-foreground line-through opacity-60 hover:bg-transparent",
+            )}
+          >
+            {swatches && <Swatch hex={colorHex(value)} className="size-4" />}
+            <bdi>{value}</bdi>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

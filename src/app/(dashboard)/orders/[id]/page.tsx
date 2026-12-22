@@ -88,9 +88,9 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm text-muted-foreground">{d.customer}</CardTitle>
@@ -145,6 +145,12 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
                 ))}
               </ul>
               <dl className="mt-3 space-y-1.5 border-t pt-3 text-sm">
+                {order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) > order.subtotal && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">{t.orderFields.discount}</dt>
+                    <dd className="tabular-nums">−{money(order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) - order.subtotal)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t.orderFields.subtotal}</dt>
                   <dd className="tabular-nums">{money(order.subtotal)}</dd>

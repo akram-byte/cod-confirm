@@ -58,47 +58,124 @@ enum CancelReason {
 
 // Single row (id = 1): store settings and the owner password.
 model Settings {
-  id               Int      @id @default(1)
-  storeName        String   @default("")
-  passwordHash     String
-  whatsappTemplate String   @default("")
-  courierSyncedAt  DateTime? // last time parcel statuses were read from the courier
-  courier          String    @default("") // courier picked in Settings: none / yalidine / zrexpress / ecotrack / noest / demo ("" = use the server env)
-  courierKeys      Json      @default("{}") // { yalidine: { apiId, apiToken }, noest: { apiToken, userGuid }, … }; secrets, never sent to the browser
-  courierFromWilaya Int      @default(0) // wilaya code the seller ships from (0 = not set)
-  fbPixelId        String    @default("") // Meta (Facebook/Instagram) Pixel ID, public
-  tiktokPixelId    String    @default("") // TikTok Pixel ID, public
-  metaCapiToken    String    @default("") // Meta Conversions API access token, secret ("" = off); never sent to the browser
-  metaTestCode     String    @default("") // Events Manager test code (TEST12345) while checking; "" in normal use
-  telegramChatId   String    @default("") // seller's Telegram chat for order alerts ("" = not connected)
-  telegramCode     String    @default("") // one-time code while connecting
-  telegramLocale   String    @default("ar") // language of the alerts
-  telegramDaily    Boolean   @default(true) // evening summary
-  callerPasswordHash String  @default("") // optional second login for someone who only calls customers ("" = off)
+  id                 Int       @id @default(1)
+  storeName          String    @default("")
+  passwordHash       String
+  whatsappTemplate   String    @default("")
+  courierSyncedAt    DateTime? // last time parcel statuses were read from the courier
+  courier            String    @default("") // courier picked in Settings: none / yalidine / zrexpress / ecotrack / noest / demo ("" = use the server env)
+  courierKeys        Json      @default("{}") // { yalidine: { apiId, apiToken }, noest: { apiToken, userGuid }, … }; secrets, never sent to the browser
+  courierFromWilaya  Int       @default(0) // wilaya code the seller ships from (0 = not set)
+  fbPixelId          String    @default("") // Meta (Facebook/Instagram) Pixel ID, public
+  tiktokPixelId      String    @default("") // TikTok Pixel ID, public
+  metaCapiToken      String    @default("") // Meta Conversions API access token, secret ("" = off); never sent to the browser
+  metaTestCode       String    @default("") // Events Manager test code (TEST12345) while checking; "" in normal use
+  telegramChatId     String    @default("") // seller's Telegram chat for order alerts ("" = not connected)
+  telegramCode       String    @default("") // one-time code while connecting
+  telegramLocale     String    @default("ar") // language of the alerts
+  telegramDaily      Boolean   @default(true) // evening summary
+  callerPasswordHash String    @default("") // optional second login for someone who only calls customers ("" = off)
   // Online stores sending their new orders by webhook (secret "" = off); secrets, never sent to the browser.
-  shopifySecret    String    @default("") // key Shopify signs its webhooks with (Settings → Notifications → Webhooks)
-  wooSecret        String    @default("") // secret typed in the WooCommerce webhook
-  shopifyLastAt    DateTime? // last order received from Shopify
-  wooLastAt        DateTime? // last order received from WooCommerce
+  shopifySecret      String    @default("") // key Shopify signs its webhooks with (Settings → Notifications → Webhooks)
+  wooSecret          String    @default("") // secret typed in the WooCommerce webhook
+  shopifyLastAt      DateTime? // last order received from Shopify
+  wooLastAt          DateTime? // last order received from WooCommerce
   // "Get started" checklist on the home page.
-  feesCheckedAt    DateTime? // the seller edited the delivery fees or said they are right
-  setupHidden      Boolean   @default(false)
-  updatedAt        DateTime @updatedAt
+  feesCheckedAt      DateTime? // the seller edited the delivery fees or said they are right
+  setupHidden        Boolean   @default(false)
+  updatedAt          DateTime  @updatedAt
 }
 
 model Product {
-  id          String      @id @default(cuid())
+  id          String           @id @default(cuid())
   name        String
-  slug        String      @unique
+  slug        String           @unique
   description String?
   price       Int // DZD
-  cost        Int         @default(0) // DZD, buying cost per unit
-  active      Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  cost        Int              @default(0) // DZD, buying cost per unit
+  active      Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   items       OrderItem[]
   drafts      OrderDraft[]
   adSpends    ProductAdSpend[]
+  // Stock: off until the seller counts the shelf once, so an install that never counted is not "sold out".
+  trackStock  Boolean          @default(false)
+  lowStockAt  Int              @default(3) // warn when this many pieces (of one size / colour) are left
+  stopWhenOut Boolean          @default(true) // the order page refuses what is sold out
+  variants    ProductVariant[]
+  photos      ProductPhoto[]
+  offers      ProductOffer[]
+}
+
+/// One size / colour of a product. A product without sizes or colours has exactly one, with both empty.
+model ProductVariant {
+  id           String      @id @default(cuid())
+  productId    String
+  product      Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size         String      @default("")
+  color        String      @default("")
+  position     Int         @default(0)
+  active       Boolean     @default(true) // false: no longer sold, kept because orders or stock point to it
+  // Pieces on the seller's shelf. Never written directly: the app uses src/lib/stock.ts, and database
+  // triggers (migration 20261222120000_stock) move it when an order is shipped, returned or edited.
+  stock        Int         @default(0)
+  lowAlertedAt DateTime? // low-stock message sent; cleared once refilled
+  items        OrderItem[]
+  moves        StockMove[]
+
+  @@unique([productId, size, color])
+}
+
+enum StockReason {
+  RECEIVED // goods arrived
+  COUNTED // the seller counted the shelf
+  LOST // damaged, lost, given away
+  SHIPPED // left with the courier
+  RETURNED // parcel came back
+  CORRECTED // shipped order edited, or a shipping / return undone
+}
+
+/// Every change of a shelf number, with the number after it.
+model StockMove {
+  id         String         @id @default(cuid())
+  variantId  String
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  delta      Int
+  stockAfter Int
+  reason     StockReason
+  orderId    String?
+  order      Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
+}
+
+/// Kept in the database (resized in the browser to about 100 KB): no file storage service needed.
+model ProductPhoto {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      String // image/webp or image/jpeg
+  data      Bytes
+  thumb     Bytes
+  color     String  @default("") // shown when the customer picks this colour
+  position  Int     @default(0)
+
+  @@index([productId, position])
+}
+
+/// "2 pieces for 5000 DA".
+model ProductOffer {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int
+  total     Int // DZD for all the pieces together
+
+  @@unique([productId, quantity])
 }
 
 model Customer {
@@ -114,31 +191,31 @@ model Customer {
 }
 
 model Order {
-  id             String       @id @default(cuid())
-  number         Int          @unique @default(autoincrement()) // shown to the seller (#1024)
+  id             String        @id @default(cuid())
+  number         Int           @unique @default(autoincrement()) // shown to the seller (#1024)
   // Private link for the customer's tracking page (/track/<token>): 32 random hex characters, never guessable.
-  trackToken     String       @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
+  trackToken     String        @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
   customerId     String
-  customer       Customer     @relation(fields: [customerId], references: [id])
+  customer       Customer      @relation(fields: [customerId], references: [id])
   customerName   String
   phone          String
   wilayaCode     Int
   communeId      Int
   communeName    String
   address        String?
-  deliveryType   DeliveryType @default(HOME)
-  deliveryFee    Int          @default(0) // DZD charged to the customer
-  subtotal       Int // DZD, sum of items
+  deliveryType   DeliveryType  @default(HOME)
+  deliveryFee    Int           @default(0) // DZD charged to the customer
+  subtotal       Int // DZD, items after a quantity offer or a store discount
   total          Int // DZD, subtotal + deliveryFee
-  status         OrderStatus  @default(NEW)
-  source         OrderSource  @default(FORM)
-  attempts       Int          @default(0)
-  duplicate      Boolean      @default(false) // same phone + same product within 24h
+  status         OrderStatus   @default(NEW)
+  source         OrderSource   @default(FORM)
+  attempts       Int           @default(0)
+  duplicate      Boolean       @default(false) // same phone + same product within 24h
   // Fake-order signals (public form only): warnings for the seller, orders are never blocked.
   fillSeconds    Int? // seconds from first touch of the form to sending it
   deviceId       String? // random id kept in the customer's browser
-  fastFill       Boolean      @default(false) // form sent too fast for a person
-  sharedDevice   Boolean      @default(false) // this browser sent orders for several different phones
+  fastFill       Boolean       @default(false) // form sent too fast for a person
+  sharedDevice   Boolean       @default(false) // this browser sent orders for several different phones
   // Meta Conversions API (only kept when it is on): matches the confirmed Purchase to the ad click.
   // IP and browser are wiped once the Purchase is sent.
   fbp            String? // _fbp cookie
@@ -149,7 +226,7 @@ model Order {
   metaSentAt     DateTime? // Purchase sent to Meta (once)
   // Orders from an online store: the store's own order id (a webhook sent twice makes one order).
   externalId     String?
-  addressCheck   Boolean      @default(false) // store address not matched to a wilaya / commune: check it during the call
+  addressCheck   Boolean       @default(false) // store address not matched to a wilaya / commune: check it during the call
   callbackAt     DateTime?
   trackingNumber String?
   courier        String? // "yalidine" / "zrexpress" / "ecotrack" / "noest" / "demo" when the parcel was created through the courier API
@@ -157,17 +234,17 @@ model Order {
   labelUrl       String? // printable shipping label from the courier
   stopDeskId     String? // courier office chosen for DESK delivery (Yalidine number or ZR hub id)
   stopDeskName   String?
-  returnCost     Int          @default(0) // DZD lost on a returned parcel
+  returnCost     Int           @default(0) // DZD lost on a returned parcel
   // "Save the parcel": the courier could not deliver; the seller calls the customer before it comes back.
   failedAt       DateTime? // last failed delivery attempt (courier status or marked by hand)
-  rescueOpen     Boolean      @default(false) // waiting for the seller's call
+  rescueOpen     Boolean       @default(false) // waiting for the seller's call
   rescueResult   RescueResult?
-  rescueCalls    Int          @default(0)
+  rescueCalls    Int           @default(0)
   rescueNote     String?
   rescuedAt      DateTime?
   // Courier cash check: set when the courier paid the seller for this parcel.
   payoutId       String?
-  payout         Payout?      @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  payout         Payout?       @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   note           String?
   confirmedAt    DateTime?
   cancelledAt    DateTime?
@@ -175,45 +252,49 @@ model Order {
   shippedAt      DateTime?
   deliveredAt    DateTime?
   returnedAt     DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
   items          OrderItem[]
   calls          CallLog[]
+  stockMoves     StockMove[]
 
+  @@unique([source, externalId])
   @@index([status, createdAt])
   @@index([rescueOpen, status])
   @@index([status, payoutId])
   @@index([phone])
   @@index([deviceId, createdAt])
-  @@unique([source, externalId])
   @@index([createdAt])
 }
 
 model OrderItem {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   orderId     String
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId   String?
-  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  productName String // snapshot at order time
-  quantity    Int      @default(1)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId   String?
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName String // snapshot at order time, with the size and colour: "Baskets (42 / Noir)"
+  quantity    Int             @default(1)
   unitPrice   Int // DZD snapshot
-  unitCost    Int      @default(0) // DZD snapshot
+  unitCost    Int             @default(0) // DZD snapshot
 
   @@index([orderId])
   @@index([productId])
+  @@index([variantId])
 }
 
 model CallLog {
-  id        String      @id @default(cuid())
-  orderId   String
-  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  outcome   CallOutcome
-  note      String?
+  id             String       @id @default(cuid())
+  orderId        String
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  outcome        CallOutcome
+  note           String?
   // The order before this call, to undo a wrong click.
   prevStatus     OrderStatus?
   prevCallbackAt DateTime?
-  createdAt DateTime    @default(now())
+  createdAt      DateTime     @default(now())
 
   @@index([orderId, createdAt])
 }

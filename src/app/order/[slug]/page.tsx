@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Banknote } from "lucide-react";
+import { baseUrl } from "@/lib/base-url";
 import { db } from "@/lib/db";
 import { feeTable } from "@/lib/orders";
 import { formatDZD } from "@/lib/money";
@@ -9,16 +10,35 @@ import { wilayaOptions } from "@/lib/wilaya-options";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Pixels } from "@/components/pixels";
-import { PublicOrderForm } from "./order-form";
+import { publicStock } from "@/lib/stock";
+import { ProductView } from "./product-view";
 
 const getProduct = cache((slug: string) =>
-  db.product.findUnique({ where: { slug }, select: { id: true, name: true, description: true, price: true, active: true } }),
+  db.product.findUnique({ where: { slug }, select: {
+      id: true,
+      name: true,
+      description: true,
+      price: true,
+      active: true,
+      trackStock: true,
+      stopWhenOut: true,
+      offers: { orderBy: { quantity: "asc" }, select: { quantity: true, total: true } },
+      photos: { orderBy: { position: "asc" }, select: { id: true, color: true } },
+    },
+  }),
 );
 
 export async function generateMetadata({ params }: PageProps<"/order/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const [product, t] = await Promise.all([getProduct(slug), getDictionary()]);
-  return { title: product?.active ? product.name : t.publicOrder.notFoundTitle, robots: { index: false } };
+  if (!product?.active) return { title: t.publicOrder.notFoundTitle, robots: { index: false } };
+  // The picture shown when the link is sent on WhatsApp or Messenger.
+  const images = product.photos[0] ? [`${await baseUrl()}/api/photos/${product.photos[0].id}`] : undefined;
+  return {
+    title: product.name,
+    robots: { index: false },
+    openGraph: { title: product.name, description: product.description ?? undefined, images },
+  };
 }
 
 export default async function PublicOrderPage({ params }: PageProps<"/order/[slug]">) {
@@ -31,7 +51,7 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
   ]);
   if (!product || !product.active) notFound();
 
-  const fees = await feeTable();
+  const [fees, choices] = await Promise.all([feeTable(), publicStock(product)]);
   const wilayas = wilayaOptions(locale, new Set(Object.keys(fees).map(Number)));
   const pixelProduct = { id: product.id, name: product.name, price: product.price };
 
@@ -43,10 +63,20 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
           <p className="truncate font-semibold">{settings?.storeName}</p>
           <LanguageToggle />
         </div>
-        <div className="rounded-xl border bg-card">
+        <ProductView
+          photos={product.photos}
+          product={pixelProduct}
+          choices={choices}
+          offers={product.offers}
+          wilayas={wilayas}
+          fees={fees}
+          // Only a yes/no reaches the browser, never the token.
+          purchaseOnConfirm={!!settings?.fbPixelId && !!settings.metaCapiToken}
+          soldOut={choices.every((c) => c.left === 0) ? t.publicOrder.soldOut : null}
+          header={
           <div className="border-b p-5">
             <h1 className="text-xl font-semibold">{product.name}</h1>
-            {product.description && <p className="mt-1 text-sm text-muted-foreground">{product.description}</p>}
+            {product.description && <p className="mt-1 text-[15px] whitespace-pre-line text-muted-foreground">{product.description}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="text-2xl font-bold tabular-nums">{formatDZD(product.price, locale)}</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pill-positive-bg)] px-2.5 py-1 text-xs font-medium text-[var(--pill-positive-ink)]">
@@ -55,17 +85,8 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
               </span>
             </div>
           </div>
-          <div className="relative p-5">
-            <h2 className="mb-4 text-base font-semibold">{t.publicOrder.title}</h2>
-            <PublicOrderForm
-              product={pixelProduct}
-              wilayas={wilayas}
-              fees={fees}
-              // Only a yes/no reaches the browser, never the token.
-              purchaseOnConfirm={!!settings?.fbPixelId && !!settings.metaCapiToken}
-            />
-          </div>
-        </div>
+          }
+        />
       </div>
     </main>
   );

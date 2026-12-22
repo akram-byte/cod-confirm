@@ -20,8 +20,9 @@
  */
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import type { OrderStatus, CallOutcome, DeliveryType } from "../src/generated/prisma/enums";
+import { itemName } from "../src/lib/variants";
 import algeria from "../src/data/algeria.json";
 
 const db = new PrismaClient({
@@ -57,7 +58,20 @@ async function main() {
   if (products.length === 0) {
     throw new Error("No demo products here: this looks like a client database. Nothing was added.");
   }
-  const catalog = await db.product.findMany({ where: { active: true } });
+  const catalog = await db.product.findMany({ where: { active: true }, include: { variants: { where: { active: true } } } });
+  // Parcels "sent" in the past must not empty today's shelf.
+  const tracked = catalog.filter((p) => p.trackStock).map((p) => p.id);
+  await db.product.updateMany({ where: { id: { in: tracked } }, data: { trackStock: false } });
+  try {
+    await topUp(catalog);
+  } finally {
+    await db.product.updateMany({ where: { id: { in: tracked } }, data: { trackStock: true } });
+  }
+}
+
+type Catalog = Prisma.ProductGetPayload<{ include: { variants: true } }>[];
+
+async function topUp(catalog: Catalog) {
   const fees = new Map((await db.deliveryFee.findMany()).map((f) => [f.wilayaCode, f]));
 
   const now = Date.now();
@@ -84,6 +98,7 @@ async function main() {
     const fee = fees.get(wilaya.code) ?? { homeFee: 700, deskFee: 450, deskOnly: false };
     const commune = pick(wilaya.communes);
     const product = pick(catalog);
+    const variant = product.variants.length > 0 ? pick(product.variants) : undefined;
     const quantity = rand() < 0.15 ? 2 : 1;
     const deliveryType: DeliveryType = fee.deskOnly || rand() < 0.35 ? "DESK" : "HOME";
     const deliveryFee = deliveryType === "HOME" ? fee.homeFee : fee.deskFee;
@@ -129,7 +144,7 @@ async function main() {
         returnedAt: p.status === "RETURNED" ? at(70) : null,
         createdAt: p.createdAt,
         ...p.extra,
-        items: { create: [{ productId: product.id, productName: product.name, quantity, unitPrice: product.price, unitCost: product.cost }] },
+        items: { create: [{ productId: product.id, variantId: variant?.id, productName: itemName(product.name, variant), quantity, unitPrice: product.price, unitCost: product.cost }] },
         calls: { create: calls.map((c) => ({ outcome: c.outcome, note: c.note, createdAt: c.at })) },
       },
     });

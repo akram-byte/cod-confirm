@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { queueWhere } from "@/lib/confirmation";
 import { getAbandoned } from "@/lib/drafts";
 import { countRescue } from "@/lib/rescue";
+import { priceFor } from "@/lib/variants";
 
 // Totals shown by the menu and the order board.
 // cache() runs each once per page load, so the layout and the page share one query.
@@ -36,7 +37,7 @@ export async function stageTotals(): Promise<Record<"call" | "ship" | "road" | "
   return {
     call: {
       count: orders._count._all + drafts.length,
-      value: (orders._sum.total ?? 0) + drafts.reduce((s, d) => s + d.product.price * d.quantity, 0),
+      value: (orders._sum.total ?? 0) + drafts.reduce((s, d) => s + priceFor(d.product.price, d.product.offers, d.quantity), 0),
     },
     ship: { count: ship._count._all, value: ship._sum.total ?? 0 },
     road: { count: road._count._all, value: road._sum.total ?? 0 },

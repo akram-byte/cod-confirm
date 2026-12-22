@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n/ar";
 const FIELD_KEY = {
   productId: "product",
   quantity: "quantity",
+  variantIds: "variant",
   customerName: "name",
   phone: "phone",
   wilayaCode: "wilaya",

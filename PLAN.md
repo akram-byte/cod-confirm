@@ -109,11 +109,17 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Best time to call (from the seller's own calls), one written reason per order, customer history in words
 - [x] Same screen for the caller login: to call and parcels to save, no money totals
 
-## Phase 18 — Products that sell (next)
-- [ ] Sizes and colours, product photos, quantity offers; several products in one manual order
+## Phase 18 — Products that sell
+- [x] Sizes and colours, product photos (also one per colour), quantity offers: product page, order form, manual order, Shopify / WooCommerce
+- [ ] Several products in one manual order
 
 ## Phase 19 — Stock
-- [ ] Stock per size and colour: down when shipped, back when returned, low-stock alert
+- [x] Stock per size and colour, its own place in the menu: for sale, reserved, at home, on the road
+- [x] Down when shipped, back when returned (database triggers, so every way of changing an order counts)
+- [x] Goods received, recount, lost or damaged; history of every movement
+- [x] Low-stock warning (screen + Telegram), how many days are left and how many to order
+- [x] Sold-out sizes crossed out on the order form (can be turned off); "Send all" leaves out orders without a size or without stock
+- [ ] Neon: apply migrations `20261221120000_faster_calls` and `20261222120000_stock` before deploying
 
 ## Phase 20 — Easy switching
 - [ ] Import orders from Excel / Google Sheets
@@ -155,4 +161,4 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Checked in the browser: "Track my order" button on the thank-you page, copy-link card on the order page
 
 ## Later (v2 ideas)
-- Messenger bot (Messenger Platform, needs Meta App Review), WhatsApp Business API, stock management.
+- Messenger bot (Messenger Platform, needs Meta App Review), WhatsApp Business API.

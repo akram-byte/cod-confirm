@@ -266,8 +266,8 @@ export function Board({
 
   // The bar works on the ticked orders, or on the whole list when none is ticked.
   const scope = picked.length > 0 ? picked : visible;
-  // Orders for a pickup desk can't go to the courier before the desk is chosen: they stay in the list.
-  const ready = courier ? scope.filter((r) => !needsDesk(r)) : scope;
+  // Left out of "send all": no pickup desk chosen, no size chosen, or not enough pieces on the shelf.
+  const ready = scope.filter((r) => !(courier && needsDesk(r)) && !r.needsChoice && !r.short);
   const waiting = scope.length - ready.length;
   const ids = (list: BoardRow[]) => list.map((r) => r.id).join(",");
   const courierLabels = scope.filter((r) => r.labelUrl);
@@ -303,7 +303,7 @@ export function Board({
                             (waiting > 0 ? " " + fill(t.board.sendAllWaiting, { count: waiting }) : ""),
                           () => send(ready),
                         )
-                      : confirmBulk(t.board.handedOver, fill(t.board.handOverText, { count: scope.length }), () => move(scope, "SHIPPED"))
+                      : confirmBulk(t.board.handedOver, fill(t.board.handOverText, { count: ready.length }) + (waiting > 0 ? " " + fill(t.board.sendAllWaiting, { count: waiting }) : ""), () => move(ready, "SHIPPED"))
                   }
                 >
                   {fill(picked.length > 0 ? t.board.sendTicked : t.board.sendAll, { count: ready.length })}
@@ -483,17 +483,21 @@ export function Board({
   );
 }
 
-/** At most one short reason per line: the one that changes how you handle the order. */
 /** The courier needs the exact pickup desk. */
 const needsDesk = (r: BoardRow) => r.deliveryType === "DESK" && !r.stopDesk;
 
+/** At most one short reason per line: the one that changes how you handle the order. */
 function RowTag({ row, needDesk }: { row: BoardRow; needDesk: boolean }) {
   const { t } = useI18n();
   const h = row.history;
   const f = row.flags;
   const tag: { tone: "bad" | "warn" | "good"; text: string } | null = h.blacklisted
     ? { tone: "bad", text: t.risk.blacklisted }
-    : needDesk
+    : row.short || row.needsChoice
+      ? row.short
+        ? { tone: "bad", text: row.status === "CONFIRMED" ? t.board.short : t.stock.soldOut }
+        : { tone: "warn", text: t.board.needsChoice }
+      : needDesk
       ? { tone: "warn", text: t.courier.chooseDesk }
       : h.returned > 0
         ? { tone: "bad", text: fill(t.board.history.returned, { count: h.returned }) }

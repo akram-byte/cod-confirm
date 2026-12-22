@@ -41,7 +41,7 @@ export async function getProductReport(range: Pick<DateRange, "from" | "to">): P
   const [orders, productAds, general, products] = await Promise.all([
     db.order.findMany({
       where: { createdAt: { gte: start, lt: end } },
-      select: { status: true, returnCost: true, items: { select: { productId: true, productName: true, quantity: true, unitPrice: true, unitCost: true } } },
+      select: { status: true, returnCost: true, subtotal: true, items: { select: { productId: true, productName: true, quantity: true, unitPrice: true, unitCost: true } } },
     }),
     db.productAdSpend.groupBy({ by: ["productId"], where: adWhere, _sum: { amount: true } }),
     db.adSpend.aggregate({ where: adWhere, _sum: { amount: true } }),
@@ -61,6 +61,8 @@ export async function getProductReport(range: Pick<DateRange, "from" | "to">): P
 
   for (const o of orders) {
     const value = o.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0);
+    // A quantity offer or a store discount: each line sold for its share of what was really paid.
+    const paid = value > 0 ? o.subtotal / value : 1;
     const counted = new Set<string>();
     for (const i of o.items) {
       if (!i.productId) continue; // product deleted: no campaign to compare with
@@ -70,7 +72,7 @@ export async function getProductReport(range: Pick<DateRange, "from" | "to">): P
       if (first) r.orders++;
       if (o.status === "DELIVERED") {
         if (first) r.delivered++;
-        r.margin += i.quantity * (i.unitPrice - i.unitCost);
+        r.margin += Math.round(i.quantity * i.unitPrice * paid) - i.quantity * i.unitCost;
       }
       if (o.status === "RETURNED") {
         if (first) r.returned++;
