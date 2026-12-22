@@ -94,4 +94,4 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 - To do (`/todo`): one table per stage with the buttons in the line. An order opens in a side panel on a computer and
   takes the whole screen on a phone (swipe for the next one). An action moves on at once and saves in the background;
   if it fails, the order comes back with a message. Undo where it is safe (not after a parcel was created at the courier).
-- Light by default, dark mode in the account menu.
+- Light by default; the moon button in the top line (also in the account menu) switches to dark mode, remembered on that device.
