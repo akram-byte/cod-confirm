@@ -121,6 +121,15 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Sold-out sizes crossed out on the order form (can be turned off); "Send all" leaves out orders without a size or without stock
 - [x] Neon: migrations `20261221120000_faster_calls` and `20261222120000_stock` applied (2026-12-22)
 
+## Phase 21 — White and blue dashboard, less scrolling
+- [x] New look: white page, navy text, blue main action; app icons, login and landing page follow
+- [x] Home: four stage cards with their next action, then the results of the period with a chart
+- [x] To do (`/todo`): a table per stage with the actions in the line, the order in a side panel; old links still work
+- [x] One page scroll everywhere: first lines with "Show all", no list scrolling inside its own box
+- [x] Side menu in groups, order search on top; phone: five places in the bottom bar and a Menu sheet
+- [x] Phone: "Start calling" button, full-screen order with progress, swipe to the next one
+- [x] Stats split into Summary / Products / Wilayas / Ads; Settings shows one subject at a time
+
 ## Phase 20 — Easy switching
 - [ ] Import orders from Excel / Google Sheets
 

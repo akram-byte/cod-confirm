@@ -54,14 +54,14 @@ export default async function CustomerPage({ params }: PageProps<"/customers/[id
     <>
       <BackLink href="/customers" label={t.common.back} />
 
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{customer.name}</h1>
+            <h1 className="text-[22px] leading-7 font-semibold tracking-tight">{customer.name}</h1>
             <RiskBadge risk={risk} labels={t.risk} className="h-6 px-2.5" />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            <span dir="ltr">{customer.phone}</span> · {fill(t.customers.since, { date: formatDate(customer.createdAt, locale) })}
+            <bdi dir="ltr">{customer.phone}</bdi>, {fill(t.customers.since, { date: formatDate(customer.createdAt, locale) })}
           </p>
           {customer.blacklisted && customer.blacklistReason && (
             <p className="mt-2 text-sm text-negative">
@@ -103,14 +103,14 @@ export default async function CustomerPage({ params }: PageProps<"/customers/[id
                 const w = getWilaya(o.wilayaCode);
                 return (
                   <li key={o.id}>
-                    <Link href={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-muted/40">
+                    <Link href={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:bg-muted/40">
                       <div className="min-w-0">
                         <p className="font-medium">
-                          #{o.number} · <span className="font-normal">{o.items.map((i) => i.productName).join("، ")}</span>
+                          #{o.number} <span className="font-normal">{o.items.map((i) => i.productName).join("، ")}</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {formatDateTime(o.createdAt, locale)} · {w ? wilayaLabel(w, locale) : o.wilayaCode}
-                          {o.calls.length > 0 && ` · ${t.confirm.attempts}: ${o.attempts}`}
+                          {formatDateTime(o.createdAt, locale)}, {w ? wilayaLabel(w, locale) : o.wilayaCode}
+                          {o.calls.length > 0 && `, ${t.confirm.attempts}: ${o.attempts}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

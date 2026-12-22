@@ -62,7 +62,10 @@ export type CourierInfo = { label: string; syncedAgo: string | null } | null;
 /** Joins "wilaya, commune" with the comma of the language on screen. */
 export const joinText = (parts: (string | null | undefined)[], locale: Locale) => parts.filter(Boolean).join(locale === "ar" ? "، " : ", ");
 
-/** Link to a stage, and to one order in it. `base` is "/" for the owner, "/confirmation" for the caller. */
+/** 0551 23 45 67 */
+export const spacedPhone = (phone: string) => phone.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4");
+
+/** Link to a stage, and to one order in it. `base` is "/todo" for the owner, "/confirmation" for the caller. */
 export function boardHref(base: string, stage: Stage, id?: string | null, edit = false) {
   const p = new URLSearchParams({ stage });
   if (id) p.set("id", id);

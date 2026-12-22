@@ -28,9 +28,9 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
   ]);
   if (!p) notFound();
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-5xl">
       <BackLink href="/products" label={t.products.title} />
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">
+      <h1 className="mb-3 truncate text-[22px] leading-7 font-semibold tracking-tight">
         <bdi>{p.name}</bdi>
       </h1>
       <ProductEditor

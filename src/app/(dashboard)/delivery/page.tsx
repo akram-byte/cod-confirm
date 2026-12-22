@@ -7,5 +7,5 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
   await requireOwner();
   const { tab } = await searchParams;
   if (tab === "DELIVERED" || tab === "RETURNED") redirect(`/orders?status=${tab}`);
-  redirect(boardHref("/", tab === "SHIPPED" ? "road" : "ship"));
+  redirect(boardHref("/todo", tab === "SHIPPED" ? "road" : "ship"));
 }

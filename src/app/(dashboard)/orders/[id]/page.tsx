@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Copy, Pencil, Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PhoneTabs } from "@/components/phone-tabs";
 import { BackLink } from "@/components/back-link";
 import { StatusBadge } from "@/components/status-badge";
 import { db } from "@/lib/db";
@@ -60,9 +61,9 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
     <>
       <BackLink href="/orders" label={t.common.back} />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{fill(d.title, { number: `#${order.number}` })}</h1>
+          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">{fill(d.title, { number: `#${order.number}` })}</h1>
           <StatusBadge status={order.status} label={t.status[order.status]} />
           {order.duplicate && (
             <span
@@ -73,9 +74,15 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               {t.orders.duplicate}
             </span>
           )}
-          <FakeSignalTags fastFill={order.fastFill} sharedDevice={order.sharedDevice} fillSeconds={order.fillSeconds} addressCheck={order.addressCheck} labels={t.orders} />
+          <FakeSignalTags
+            fastFill={order.fastFill}
+            sharedDevice={order.sharedDevice}
+            fillSeconds={order.fillSeconds}
+            addressCheck={order.addressCheck}
+            labels={t.orders}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 max-md:w-full max-md:[&>*]:flex-1">
           <StatusSelect key={order.status} orderId={order.id} status={order.status} statuses={ORDER_STATUSES} />
           <a href={`tel:${order.phone}`} className={buttonVariants({ variant: "outline" })}>
             <Phone className="size-4" />
@@ -88,88 +95,86 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm text-muted-foreground">{d.customer}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/customers/${order.customerId}`} className="font-medium hover:underline">
-                    {order.customerName}
-                  </Link>
-                  <RiskBadge risk={risk} labels={t.risk} />
+      <PhoneTabs
+        label={fill(d.title, { number: `#${order.number}` })}
+        labels={[t.board.parts.order, t.board.parts.customer, t.board.parts.history]}
+        className="items-start gap-3 md:grid md:grid-cols-2 xl:grid-cols-3"
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm text-muted-foreground">{d.items}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {order.items.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 py-2 first:pt-0">
+                  <div>
+                    <p className="font-medium">{i.productName}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {i.quantity} × {money(i.unitPrice)}
+                    </p>
+                  </div>
+                  <span className="tabular-nums">{money(i.quantity * i.unitPrice)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-3 space-y-1.5 border-t pt-3 text-sm">
+              {order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) > order.subtotal && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t.orderFields.discount}</dt>
+                  <dd className="tabular-nums">−{money(order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) - order.subtotal)}</dd>
                 </div>
-                <a href={`tel:${order.phone}`} dir="ltr" className="block text-sm hover:underline rtl:text-right">
-                  {order.phone}
-                </a>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm text-muted-foreground">{d.delivery}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1 text-sm">
-                <p className="font-medium">{wilaya ? wilayaLabel(wilaya, locale) : order.wilayaCode}</p>
-                <p>{communeName}</p>
-                <p className="text-muted-foreground">{t.deliveryType[order.deliveryType]}</p>
-                {order.address && <p className="text-muted-foreground">{order.address}</p>}
-                {order.trackingNumber && (
-                  <p>
-                    <span className="text-muted-foreground">{d.tracking}: </span>
-                    <span dir="ltr">{order.trackingNumber}</span>
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
+              )}
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">{t.orderFields.subtotal}</dt>
+                <dd className="tabular-nums">{money(order.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">{t.orderFields.deliveryFee}</dt>
+                <dd className="tabular-nums">{money(order.deliveryFee)}</dd>
+              </div>
+              <div className="flex justify-between text-base font-semibold">
+                <dt>{t.orderFields.total}</dt>
+                <dd className="tabular-nums">{money(order.total)}</dd>
+              </div>
+            </dl>
+            {order.note && <p className="mt-3 rounded-lg bg-muted/60 p-3 text-sm">{order.note}</p>}
+          </CardContent>
+        </Card>
+        <div className="space-y-3">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm text-muted-foreground">{d.items}</CardTitle>
+              <CardTitle className="text-sm text-muted-foreground">{d.customer}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <ul className="divide-y">
-                {order.items.map((i) => (
-                  <li key={i.id} className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                    <div>
-                      <p className="font-medium">{i.productName}</p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        {i.quantity} × {money(i.unitPrice)}
-                      </p>
-                    </div>
-                    <span className="tabular-nums">{money(i.quantity * i.unitPrice)}</span>
-                  </li>
-                ))}
-              </ul>
-              <dl className="mt-3 space-y-1.5 border-t pt-3 text-sm">
-                {order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) > order.subtotal && (
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">{t.orderFields.discount}</dt>
-                    <dd className="tabular-nums">−{money(order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0) - order.subtotal)}</dd>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t.orderFields.subtotal}</dt>
-                  <dd className="tabular-nums">{money(order.subtotal)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t.orderFields.deliveryFee}</dt>
-                  <dd className="tabular-nums">{money(order.deliveryFee)}</dd>
-                </div>
-                <div className="flex justify-between text-base font-semibold">
-                  <dt>{t.orderFields.total}</dt>
-                  <dd className="tabular-nums">{money(order.total)}</dd>
-                </div>
-              </dl>
-              {order.note && <p className="mt-3 rounded-lg bg-muted/60 p-3 text-sm">{order.note}</p>}
+            <CardContent className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/customers/${order.customerId}`} className="font-medium hover:underline">
+                  {order.customerName}
+                </Link>
+                <RiskBadge risk={risk} labels={t.risk} />
+              </div>
+              <a href={`tel:${order.phone}`} dir="ltr" className="block text-sm hover:underline rtl:text-right">
+                {order.phone}
+              </a>
             </CardContent>
           </Card>
-        </div>
-
-        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm text-muted-foreground">{d.delivery}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm">
+              <p className="font-medium">{wilaya ? wilayaLabel(wilaya, locale) : order.wilayaCode}</p>
+              <p>{communeName}</p>
+              <p className="text-muted-foreground">{t.deliveryType[order.deliveryType]}</p>
+              {order.address && <p className="text-muted-foreground">{order.address}</p>}
+              {order.trackingNumber && (
+                <p>
+                  <span className="text-muted-foreground">{d.tracking}: </span>
+                  <span dir="ltr">{order.trackingNumber}</span>
+                </p>
+              )}
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle className="text-sm text-muted-foreground">{d.trackPage}</CardTitle>
@@ -179,7 +184,8 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
               <TrackLink url={trackUrl} />
             </CardContent>
           </Card>
-
+        </div>
+        <div className="space-y-3 md:max-xl:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-sm text-muted-foreground">{d.history}</CardTitle>
@@ -239,7 +245,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </PhoneTabs>
     </>
   );
 }

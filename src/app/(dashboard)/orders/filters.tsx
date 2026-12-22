@@ -1,16 +1,21 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Count } from "@/components/count";
 import { useI18n } from "@/i18n/client";
 
-const KEYS = ["q", "status", "product", "wilaya", "from", "to"] as const;
+const KEYS = ["status", "product", "wilaya", "from", "to"] as const;
 
-/** Filters live in the URL (?status=NEW&…) so the page stays server-rendered and shareable. */
+/**
+ * Filters live in the URL (?status=NEW&…) so the page stays server-rendered and shareable.
+ * Computer: one line beside the title. Phone: the search, and the rest in a sheet from the bottom.
+ */
 export function OrderFilters({
   statuses,
   products,
@@ -25,7 +30,9 @@ export function OrderFilters({
   const pathname = usePathname();
   const params = useSearchParams();
   const qRef = useRef<HTMLInputElement>(null);
-  const hasFilters = KEYS.some((k) => params.get(k));
+  const [open, setOpen] = useState(false);
+  const active = KEYS.filter((k) => params.get(k)).length;
+  const f = t.orders.filters;
 
   function set(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -35,90 +42,99 @@ export function OrderFilters({
     router.replace(`${pathname}?${next}`);
   }
 
+  const clear = (active > 0 || params.get("q")) && (
+    <Button variant="ghost" className="h-10 px-3 text-[15px]" onClick={() => router.replace(pathname)}>
+      <X className="size-4" />
+      {t.common.reset}
+    </Button>
+  );
+
+  const select = (key: "status" | "product" | "wilaya", options: { value: string; label: string }[]) => (
+    <NativeSelect
+      aria-label={f[key]}
+      className="w-full md:w-36 [&_select]:h-10 [&_select]:text-[15px]"
+      value={params.get(key) ?? ""}
+      onChange={(e) => set(key, e.target.value)}
+    >
+      <NativeSelectOption value="">{f[key]}</NativeSelectOption>
+      {options.map((o) => (
+        <NativeSelectOption key={o.value} value={o.value}>
+          {o.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
+  const date = (key: "from" | "to") => (
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span className="shrink-0 max-md:w-8">{f[key]}</span>
+      <Input type="date" className="h-10 w-full md:w-36" value={params.get(key) ?? ""} onChange={(e) => set(key, e.target.value)} />
+    </label>
+  );
+  const fields = (
+    <>
+      {select("status", statuses)}
+      {select(
+        "product",
+        products.map((p) => ({ value: p.id, label: p.name })),
+      )}
+      {select(
+        "wilaya",
+        wilayas.map((w) => ({ value: String(w.code), label: w.label })),
+      )}
+      {date("from")}
+      {date("to")}
+    </>
+  );
+
   return (
-    <div className="mb-4 space-y-3">
+    <>
+      {/* From lg the menu has the same search. */}
       <form
-        className="relative"
+        className="relative flex-1 md:w-56 md:flex-none lg:hidden"
         onSubmit={(e) => {
           e.preventDefault();
           set("q", qRef.current?.value.trim() ?? "");
         }}
       >
-        <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={qRef}
           key={params.get("q") ?? ""}
           name="q"
           type="search"
+          enterKeyHint="search"
           defaultValue={params.get("q") ?? ""}
           placeholder={t.orders.searchPlaceholder}
-          className="h-10 ps-9"
+          className="h-11 ps-9 md:h-10"
           aria-label={t.common.search}
         />
       </form>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-        <FilterSelect label={t.orders.filters.status} value={params.get("status") ?? ""} onChange={(v) => set("status", v)}>
-          {statuses.map((s) => (
-            <NativeSelectOption key={s.value} value={s.value}>
-              {s.label}
-            </NativeSelectOption>
-          ))}
-        </FilterSelect>
-        <FilterSelect label={t.orders.filters.product} value={params.get("product") ?? ""} onChange={(v) => set("product", v)}>
-          {products.map((p) => (
-            <NativeSelectOption key={p.id} value={p.id}>
-              {p.name}
-            </NativeSelectOption>
-          ))}
-        </FilterSelect>
-        <FilterSelect label={t.orders.filters.wilaya} value={params.get("wilaya") ?? ""} onChange={(v) => set("wilaya", v)}>
-          {wilayas.map((w) => (
-            <NativeSelectOption key={w.code} value={w.code}>
-              {w.label}
-            </NativeSelectOption>
-          ))}
-        </FilterSelect>
-        <DateInput label={t.orders.filters.from} value={params.get("from") ?? ""} onChange={(v) => set("from", v)} />
-        <DateInput label={t.orders.filters.to} value={params.get("to") ?? ""} onChange={(v) => set("to", v)} />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" className="h-9 col-span-2 sm:col-span-1" onClick={() => router.replace(pathname)}>
-            <X className="size-4" />
-            {t.common.reset}
-          </Button>
-        )}
+      <Button variant="outline" className="h-11 px-3 text-[15px] md:hidden" onClick={() => setOpen(true)}>
+        <SlidersHorizontal className="size-4" />
+        {t.common.filters}
+        {active > 0 && <Count n={active} />}
+      </Button>
+      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+        {fields}
+        {clear}
       </div>
-    </div>
-  );
-}
 
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  children: React.ReactNode;
-}) {
-  const { t } = useI18n();
-  return (
-    <label className="space-y-1 text-xs text-muted-foreground">
-      <span>{label}</span>
-      <NativeSelect className="w-full sm:w-44 [&_select]:h-9" value={value} onChange={(e) => onChange(e.target.value)}>
-        <NativeSelectOption value="">{t.common.all}</NativeSelectOption>
-        {children}
-      </NativeSelect>
-    </label>
-  );
-}
-
-function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="space-y-1 text-xs text-muted-foreground">
-      <span>{label}</span>
-      <Input type="date" className="h-9 w-full sm:w-40" value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader>
+            <SheetTitle>{t.common.filters}</SheetTitle>
+          </SheetHeader>
+          <div className="grid gap-3 px-4 pb-4">
+            {fields}
+            <div className="mt-1 flex gap-2">
+              {clear}
+              <Button className="h-12 flex-1 text-base" onClick={() => setOpen(false)}>
+                {t.common.showResults}
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

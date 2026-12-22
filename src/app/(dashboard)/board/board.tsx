@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Ellipsis, FileSpreadsheet, Loader2, Printer, RefreshCw } from "lucide-react";
+import { Ellipsis, FileSpreadsheet, Loader2, MessageCircle, Phone, Printer, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,17 +24,22 @@ import { recordCall, undoLastCall } from "../confirmation/actions";
 import { saveDraftResult } from "../confirmation/abandoned/actions";
 import { moveDeliveryOrders, refreshCourierStatuses, sendOrdersToCourier, undoHandOver } from "../delivery/actions";
 import { markFailedAttempt, saveRescue } from "../rescue/actions";
-import { OrderDetail, Parts, type Actions, type BoardEditor } from "./detail";
-import { boardHref, joinText, type BoardRow, type CourierInfo, type Section, type Stage } from "./types";
+import { CallbackDialog, CancelDialog } from "./call-dialogs";
+import { OrderDetail, type Actions, type BoardEditor } from "./detail";
+import { RowActions } from "./row-actions";
+import { boardHref, joinText, spacedPhone, type BoardRow, type CourierInfo, type Section, type Stage } from "./types";
 
 /** A second click this soon was meant for the order that just left, not for the next one. */
 const DOUBLE_CLICK_MS = 500;
+/** Lines of a group shown at first; the others are one click away. */
+const PHONE_ROWS = 8;
+const ROWS = 12;
 const SECTIONS: Section[] = ["urgent", "main", "drafts", "later"];
 
 type Reply = { ok: boolean; error?: string };
 
 /**
- * The list of a stage and the chosen order beside it. Everything is already loaded: opening an
+ * The list of a stage, with the next step of each order on its line. Everything is already loaded: opening an
  * order is instant, and a result moves on at once while it is saved (the order comes back if it fails).
  * The chosen order is in the address (?id=), so the phone's back button returns to the list.
  */
@@ -45,6 +50,7 @@ export function Board({
   caller,
   courier,
   editor,
+  hint,
 }: {
   rows: BoardRow[];
   stage: Exclude<Stage, "money">;
@@ -52,6 +58,8 @@ export function Board({
   caller: boolean;
   courier: CourierInfo;
   editor: BoardEditor | null;
+  /** When customers answer best. */
+  hint: string | null;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -60,7 +68,11 @@ export function Board({
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [saving, startSaving] = useTransition();
   const [ask, setAsk] = useState<{ title: string; text: string; run: () => void } | null>(null);
+  const [askFor, setAskFor] = useState<{ row: BoardRow; kind: "callback" | "cancel" } | null>(null);
   const [goTo, setGoTo] = useState<string | null>(null);
+  // Handled since this screen was opened: the phone shows how far the round of calls is.
+  const [handled, setHandled] = useState(0);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<Section>>(new Set());
   const lastAct = useRef(0);
   const listY = useRef(0);
 
@@ -69,7 +81,6 @@ export function Board({
   // The address follows a moment after an action, so the next order comes from `goTo` until then.
   const urlId = params.get("id");
   const chosen = visible.find((r) => r.id === urlId) ?? (urlId ? visible.find((r) => r.id === goTo) : undefined);
-  const current = chosen ?? visible[0];
   const picked = visible.filter((r) => ticked.has(r.id));
   const canTick = !caller && stage !== "call";
 
@@ -112,6 +123,8 @@ export function Board({
       setHidden((h) => new Map([...h, ...targets.map((r) => [r.id, r.v] as const)]));
       setTicked((s) => new Set([...s].filter((id) => !leaving.has(id))));
       setGoTo(next?.id ?? null);
+      setHandled((n) => n + targets.length);
+      navigator.vibrate?.(20);
       if (wasOpen) open(next?.id ?? null);
       startSaving(async () => {
         const reply = await save().catch(() => null);
@@ -121,6 +134,7 @@ export function Board({
           return router.refresh();
         }
         show(ids);
+        setHandled((n) => Math.max(0, n - ids.length));
         toast.error(
           targets.length === 1 ? fill(t.board.notSaved, { name: targets[0].customerName || targets[0].phone }) : t.common.error,
           targets.length === 1 ? { action: { label: t.common.open, onClick: () => open(ids[0]) }, duration: 10_000 } : undefined,
@@ -141,8 +155,11 @@ export function Board({
           onClick: async () => {
             const undone = await undo().catch(() => ({ ok: false }));
             if (!undone.ok) return void toast.error(t.confirm.undoFailed);
+            setHandled((n) => Math.max(0, n - 1));
             toast.success(t.board.undone);
-            router.push(boardHref(base, stage, backTo));
+            // Back into the order when it was handled in its panel; from the list, the line simply returns.
+            const inPanel = !!new URLSearchParams(window.location.search).get("id");
+            router.push(boardHref(base, stage, inPanel || window.innerWidth < 768 ? backTo : null), { scroll: false });
           },
         },
       }),
@@ -245,17 +262,37 @@ export function Board({
     [act, undoToast, send, move, t],
   );
 
-  const skip = useMemo(() => {
-    if (!current || visible.length < 2) return null;
-    const next = visible[(visible.indexOf(current) + 1) % visible.length];
-    return () => open(next.id);
-  }, [current, visible, open]);
+  const [skip, previous] = useMemo(() => {
+    if (!chosen || visible.length < 2) return [null, null];
+    const at = visible.indexOf(chosen);
+    const to = (step: number) => () => open(visible[(at + step + visible.length) % visible.length].id);
+    return [to(1), to(-1)];
+  }, [chosen, visible, open]);
 
   const back = useCallback(() => {
     open(null);
   }, [open]);
 
-  if (!current) {
+  // Computer: the order panel takes the focus, Escape closes it and the focus goes back to where it was.
+  const sheet = useRef<HTMLDivElement>(null);
+  const isOpen = !!chosen;
+  useEffect(() => {
+    if (!isOpen) return;
+    const from = document.activeElement as HTMLElement | null;
+    sheet.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if ((e.target as HTMLElement).closest("input, textarea, select, [role=menu], [role=dialog], [role=alertdialog]")) return;
+      open(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      from?.focus({ preventScroll: true });
+    };
+  }, [isOpen, open]);
+
+  if (visible.length === 0) {
     return (
       <div className="rounded-lg border bg-card px-5 py-10 sm:px-6">
         <h2 className="text-lg font-semibold">{t.board.empty[stage].title}</h2>
@@ -277,10 +314,19 @@ export function Board({
   const confirmBulk = (title: string, text: string, run: () => void) => setAsk({ title, text, run });
 
   return (
-    <div data-board data-open={chosen ? "" : undefined} className="rounded-lg border bg-card md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(280px,5fr)_minmax(0,8fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
-      <div className={cn("min-w-0 [scrollbar-width:thin] md:overflow-y-auto md:border-e", chosen && "max-md:hidden")}>
+    <div data-board data-open={chosen ? "" : undefined} className="rounded-lg border bg-card shadow-(--lift) max-md:data-open:rounded-none max-md:data-open:border-0">
+      <div className={cn("min-w-0", chosen && "max-md:hidden")}>
+        {stage === "call" && (
+          <div className="flex items-center justify-between gap-4 border-b px-4 py-2.5">
+            <p className="text-sm text-muted-foreground">{hint ?? t.board.howTo}</p>
+            <Button className="h-9 px-3 max-md:hidden" onClick={() => open(visible[0].id)}>
+              <Phone className="size-4" />
+              {fill(t.board.startCalls, { count: visible.length })}
+            </Button>
+          </div>
+        )}
         {canTick && (
-          <div className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2.5 md:sticky md:top-0 md:z-[1]">
+          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
             <label className="flex h-9 items-center gap-2.5 text-[15px]">
               <input
                 type="checkbox"
@@ -395,10 +441,22 @@ export function Board({
                 </h2>
               )}
               <ul>
-                {list.map((r) => (
-                  <li key={r.id} className={cn("flex border-b", r.id === current.id && "md:bg-hue-soft")}>
+                {(unfolded.has(section) ? list : list.slice(0, ROWS)).map((r, i) => (
+                  <li
+                    key={r.id}
+                    className={cn(
+                      "relative flex items-center border-b hover:bg-muted md:grid md:gap-x-4 md:px-4 md:py-2.5",
+                      // Tablet and small laptop: the product goes under the name, the total under the phone.
+                      canTick
+                        ? "md:grid-cols-[1.125rem_minmax(0,1fr)_9.75rem_18.5rem] xl:grid-cols-[1.125rem_minmax(0,1fr)_9.75rem_minmax(0,1fr)_6rem_18.5rem]"
+                        : "md:grid-cols-[minmax(0,1fr)_9.75rem_18.5rem] xl:grid-cols-[minmax(0,1fr)_9.75rem_minmax(0,1fr)_6rem_18.5rem]",
+                      "md:max-xl:gap-x-3",
+                      i >= PHONE_ROWS && !unfolded.has(section) && "max-md:hidden",
+                      r.id === chosenId && "bg-hue-soft hover:bg-hue-soft",
+                    )}
+                  >
                     {canTick && (
-                      <label className="flex w-11 shrink-0 cursor-pointer items-start justify-center pt-4">
+                      <label className="relative z-[1] flex shrink-0 cursor-pointer items-center justify-center max-md:w-11 max-md:self-stretch">
                         <input
                           type="checkbox"
                           className="size-[18px] accent-primary"
@@ -414,51 +472,125 @@ export function Board({
                         />
                       </label>
                     )}
+                    {/* The whole line opens the order; the buttons sit above this. */}
                     <button
                       type="button"
                       onClick={() => open(r.id)}
-                      aria-current={r.id === current.id || undefined}
-                      className={cn(
-                        "min-w-0 flex-1 py-3 pe-4 text-start outline-none focus-visible:bg-muted",
-                        !canTick && "ps-4",
-                        r.id !== current.id && "hover:bg-muted",
-                      )}
+                      aria-current={r.id === chosenId || undefined}
+                      className={cn("min-w-0 flex-1 text-start outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset max-md:py-2.5 max-md:pe-3", !canTick && "max-md:ps-4")}
                     >
                       <span className="flex items-baseline justify-between gap-3">
-                        <bdi className="truncate text-base font-semibold">{r.customerName || t.abandoned.noName}</bdi>
-                        <span className="shrink-0 text-[15px] font-medium tabular-nums">{formatDZD(r.total, locale)}</span>
+                        <bdi className="truncate text-base font-semibold md:text-[15px]">{r.customerName || t.abandoned.noName}</bdi>
+                        <span className="shrink-0 text-[15px] font-medium tabular-nums md:hidden">{formatDZD(r.total, locale)}</span>
                       </span>
-                      <span className="mt-0.5 flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
-                        <span className="truncate">
-                          <Parts of={[...r.items.map((i) => (i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name)), r.wilaya]} />
+                      <span className="mt-0.5 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                        {/* dir="auto": a French name on the Arabic screen is cut at its end, not at its start. */}
+                        <span dir="auto" className="truncate xl:hidden">
+                          {joinText([...r.items.map(itemText), r.wilaya], locale)}
                         </span>
-                        <span className="shrink-0 tabular-nums">{r.time}</span>
+                        <span className="flex shrink-0 gap-2 tabular-nums">
+                          {r.number !== null && <bdi className="max-xl:hidden">#{r.number}</bdi>}
+                          <span>{r.time}</span>
+                        </span>
+                        {/* Computer: "choose the desk" is already the button of the line. */}
+                        <span className="min-w-0 flex-1 max-xl:hidden">
+                          <RowTag row={r} needDesk={false} />
+                        </span>
                       </span>
-                      <RowTag row={r} needDesk={stage === "ship" && !!courier && needsDesk(r)} />
+                      <span className="xl:hidden">
+                        <RowTag row={r} needDesk={stage === "ship" && !!courier && needsDesk(r)} />
+                      </span>
                     </button>
+                    <span className="relative z-[1] flex flex-wrap items-center max-md:hidden">
+                      <a href={`tel:${r.phone}`} dir="ltr" className="rounded-md text-[15px] tabular-nums underline-offset-4 outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                        {spacedPhone(r.phone)}
+                      </a>
+                      <a href={r.whatsapp} target="_blank" rel="noreferrer" title={t.confirm.whatsapp} aria-label={`${t.confirm.whatsapp} ${r.customerName}`} className="ms-1 grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-secondary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
+                        <MessageCircle className="size-4" />
+                      </a>
+                      <span className="w-full text-[15px] font-semibold tabular-nums xl:hidden">{formatDZD(r.total, locale)}</span>
+                    </span>
+                    <span className="min-w-0 max-xl:hidden">
+                      <span dir="auto" className="block truncate text-[15px] rtl:text-right">
+                        {joinText(r.items.map(itemText), locale)}
+                      </span>
+                      <bdi className="block truncate text-start text-sm text-muted-foreground">{r.wilaya}</bdi>
+                    </span>
+                    <span className="text-end text-[15px] font-semibold tabular-nums max-xl:hidden">{formatDZD(r.total, locale)}</span>
+                    <RowActions row={r} stage={stage} caller={caller} courier={courier} actions={actions} askFor={(row, kind) => setAskFor({ row, kind })} onOpen={() => open(r.id)} />
+                    {(stage === "call" || section === "urgent") && (
+                      <a href={`tel:${r.phone}`} aria-label={`${t.confirm.call} ${r.customerName}`} className="relative z-[1] me-3 grid size-11 shrink-0 place-items-center rounded-full bg-hue-soft text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-hue-track md:hidden">
+                        <Phone className="size-5" />
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
+              {list.length > PHONE_ROWS && !unfolded.has(section) && (
+                <button
+                  type="button"
+                  onClick={() => setUnfolded((s) => new Set([...s, section]))}
+                  className={cn("h-12 w-full border-b text-[15px] font-medium text-primary outline-none hover:bg-muted focus-visible:bg-muted", list.length <= ROWS && "md:hidden")}
+                >
+                  {fill(t.common.showAll, { count: list.length })}
+                </button>
+              )}
             </section>
           );
         })}
+        {/* Phone: one tap opens the first order, then each answer brings the next one. */}
+        {stage === "call" && (
+          <div className="sticky z-[2] bottom-[calc(var(--menu-height,0px)+env(safe-area-inset-bottom))] rounded-b-lg bg-card p-3 md:hidden">
+            <Button className="h-12 w-full text-[17px] font-semibold" onClick={() => open(visible[0].id)}>
+              <Phone className="size-5" />
+              {fill(t.board.startCalls, { count: visible.length })}
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className={cn("min-w-0", !chosen && "max-md:hidden")}>
-          {/* key: a fresh note for every order */}
-          <OrderDetail
-            key={current.id}
-            row={current}
-            stage={stage}
-            base={base}
-            caller={caller}
-            courier={courier}
-            editor={editor && editor.orderId === current.id && params.get("edit") === "1" ? editor : null}
-            actions={actions}
-            onSkip={skip}
-            onBack={back}
-          />
-      </div>
+      {chosen && (
+        <>
+          {/* Computer: the order opens over the list, at the edge of the window. Phone: it is the screen. */}
+          <button type="button" tabIndex={-1} aria-label={t.common.close} onClick={back} className="fixed inset-0 z-30 cursor-default bg-foreground/15 max-md:hidden dark:bg-black/50" />
+          <div ref={sheet} tabIndex={-1} className="sheet-in outline-none md:fixed md:inset-y-0 md:end-0 md:z-40 md:w-[min(32rem,100vw)] md:bg-card md:shadow-(--lift-panel)">
+            {/* key: a fresh note for every order */}
+            <OrderDetail
+              key={chosen.id}
+              row={chosen}
+              stage={stage}
+              base={base}
+              caller={caller}
+              courier={courier}
+              editor={editor && editor.orderId === chosen.id && params.get("edit") === "1" ? editor : null}
+              actions={actions}
+              onSkip={skip}
+              onPrevious={previous}
+              progress={{ done: handled, total: handled + visible.length }}
+              onBack={back}
+            />
+          </div>
+        </>
+      )}
+
+      <CallbackDialog
+        open={askFor?.kind === "callback"}
+        onOpenChange={(o) => !o && setAskFor(null)}
+        pending={false}
+        onPick={(callbackAt) => {
+          setAskFor(null);
+          actions.call(askFor!.row, "CALLBACK", "", { callbackAt });
+        }}
+      />
+      <CancelDialog
+        open={askFor?.kind === "cancel"}
+        onOpenChange={(o) => !o && setAskFor(null)}
+        pending={false}
+        onPick={(reason) => {
+          setAskFor(null);
+          actions.call(askFor!.row, "CANCELLED", "", { reason });
+        }}
+      />
 
       <AlertDialog open={ask !== null} onOpenChange={(o) => !o && setAsk(null)}>
         <AlertDialogContent>
@@ -482,6 +614,8 @@ export function Board({
     </div>
   );
 }
+
+const itemText = (i: BoardRow["items"][number]) => (i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name);
 
 /** The courier needs the exact pickup desk. */
 const needsDesk = (r: BoardRow) => r.deliveryType === "DESK" && !r.stopDesk;
@@ -519,8 +653,9 @@ function RowTag({ row, needDesk }: { row: BoardRow; needDesk: boolean }) {
   if (!tag) return null;
   return (
     <span
+      dir="auto"
       className={cn(
-        "mt-1.5 inline-block max-w-full truncate rounded px-2 text-[13px] leading-6 font-medium",
+        "inline-block max-w-full truncate rounded px-1.5 align-middle text-[13px] leading-5 font-medium max-xl:mt-1.5",
         tag.tone === "bad"
           ? "bg-[var(--pill-negative-bg)] text-[var(--pill-negative-ink)]"
           : tag.tone === "warn"

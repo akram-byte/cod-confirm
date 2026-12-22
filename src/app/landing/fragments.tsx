@@ -723,7 +723,7 @@ export function OrderProfitCard({ t, locale }: FragProps) {
 export function PhoneScreen({ t, locale }: FragProps) {
   const L = t.landing;
   return (
-    <div className="mx-auto w-[18.5rem] rounded-[2.6rem] bg-[#0f1a15] p-2.5 ring-1 ring-black/10 dark:ring-white/15">
+    <div className="mx-auto w-[18.5rem] rounded-[2.6rem] bg-[#14233b] p-2.5 ring-1 ring-black/10 dark:ring-white/15">
       <div className="flex h-[36rem] flex-col overflow-hidden rounded-[2.1rem] bg-frame">
         <div className="flex h-7 items-center justify-center">
           <span className="h-1.5 w-16 rounded-full bg-foreground/15" />

@@ -340,7 +340,7 @@ export default async function LandingPage() {
       </main>
 
       {/* ---------- Closing: the idea again, inverted ---------- */}
-      <footer className="bg-hue-ink text-white dark:text-[#04130c]">
+      <footer className="bg-hue-ink text-white dark:text-[#0c1524]">
         <div className={cn(WRAP, "pt-24 pb-10 lg:pt-36")}>
           <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-x-10">
             <h2 className={cn(H2, "lp-reveal", "text-[clamp(34px,5.6vw,84px)] leading-[1.02] lg:col-span-8")}>{L.close.title}</h2>
@@ -349,7 +349,7 @@ export default async function LandingPage() {
               <Contact
                 href={wa}
                 label={L.hero.cta}
-                className="mt-6 w-full bg-white text-[#0a4a34] hover:bg-white/90 sm:w-auto dark:bg-[#04130c] dark:text-hue-ink dark:hover:bg-[#04130c]/90"
+                className="mt-6 w-full bg-white text-[#103a9e] hover:bg-white/90 sm:w-auto dark:bg-[#0c1524] dark:text-hue-ink dark:hover:bg-[#0c1524]/90"
               />
             </div>
           </div>

@@ -2,9 +2,8 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
-// Pale tint + dark ink of the same hue. Blue to call, amber retry, red lost, grey cancelled.
-// The road to cash is the accent ladder: confirmed is the palest tint, shipped one step
-// stronger, delivered the strongest with a tick.
+// Pale tint + dark ink of the same hue. Sky to call, amber retry, red lost, grey cancelled.
+// Confirmed is the palest blue, shipped one step stronger, delivered green with a tick.
 export const PILL = {
   info: "bg-[var(--pill-info-bg)] text-[var(--pill-info-ink)]",
   warning: "bg-[var(--pill-warning-bg)] text-[var(--pill-warning-ink)]",
@@ -21,7 +20,7 @@ const STYLES: Record<OrderStatus, string> = {
   CALLBACK: PILL.warning,
   CONFIRMED: PILL.soft,
   SHIPPED: PILL.track,
-  DELIVERED: PILL.track,
+  DELIVERED: PILL.positive,
   CANCELLED: PILL.neutral,
   RETURNED: PILL.negative,
 };
@@ -35,7 +34,7 @@ export function StatusBadge({ status, label, className }: { status: OrderStatus;
         className,
       )}
     >
-      {status === "DELIVERED" && <Check aria-hidden className="size-3 text-data" strokeWidth={3} />}
+      {status === "DELIVERED" && <Check aria-hidden className="size-3 text-positive" strokeWidth={3} />}
       {label}
     </span>
   );

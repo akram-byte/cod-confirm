@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "title": "Design System: Confirmi",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Confirmi blue",
+        "canonical": "#1a56e8",
+        "tonalRamp": [
+          "#0b2768",
+          "#103a9e",
+          "#1a56e8",
+          "#4a72d6",
+          "#7ea4f8",
+          "#b0c8ff",
+          "#d3e0ff",
+          "#eaf0ff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy ink",
+        "canonical": "#14233b",
+        "tonalRamp": [
+          "#0c1524",
+          "#14233b",
+          "#3b495e",
+          "#54647c",
+          "#c6d0de",
+          "#dfe5ee",
+          "#edf1f7",
+          "#f5f7fb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Lines, buttons and fields."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Secondary text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 1px 2px rgb(20 35 59 / 0.05)",
+        "purpose": "Cards"
+      },
+      {
+        "name": "lift-panel",
+        "value": "0 0 40px rgb(20 35 59 / 0.18)",
+        "purpose": "Order panel only"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Short feedback, 120 to 200ms"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a view.",
+      "html": "<button class=\"ds-primary\">Confirmer</button>",
+      "css": ".ds-primary{font:500 15px Geist,'IBM Plex Sans Arabic',sans-serif;background:#1a56e8;color:#fff;border:0;border-radius:8px;height:36px;padding:0 14px}.ds-primary:hover{background:#3167ea}.ds-primary:active{transform:scale(.97)}.ds-primary:focus-visible{outline:3px solid rgb(26 86 232 / .5)}"
+    },
+    {
+      "name": "Row button",
+      "kind": "button",
+      "refersTo": "button-row",
+      "description": "The usual action in an order line.",
+      "html": "<button class=\"ds-row\">Confirmer</button>",
+      "css": ".ds-row{font:500 15px Geist,'IBM Plex Sans Arabic',sans-serif;background:#eaf0ff;color:#103a9e;border:1px solid #d3e0ff;border-radius:8px;height:36px;padding:0 12px}.ds-row:hover{background:#d3e0ff}.ds-row:active{transform:scale(.97)}.ds-row:focus-visible{outline:3px solid rgb(26 86 232 / .5)}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "description": "Search and forms.",
+      "html": "<input class=\"ds-field\" placeholder=\"Chercher\">",
+      "css": ".ds-field{font:500 15px Geist,'IBM Plex Sans Arabic',sans-serif;font-weight:400;color:#14233b;background:#fff;border:1px solid #c6d0de;border-radius:8px;height:36px;padding:0 12px}.ds-field:focus-visible{outline:3px solid rgb(26 86 232 / .5)}"
+    },
+    {
+      "name": "Stage card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A stage with its count, amount and next action.",
+      "html": "<a class=\"ds-stage\"><span class=\"ds-stage-top\">À envoyer<b>6</b></span><span class=\"ds-stage-foot\">Préparer l'envoi</span></a>",
+      "css": ".ds-stage{font:500 15px Geist,'IBM Plex Sans Arabic',sans-serif;display:block;width:240px;border:1px solid #dfe5ee;border-radius:8px;overflow:hidden;color:#54647c}.ds-stage-top{display:block;padding:12px 16px}.ds-stage-top b{display:block;font-size:26px;color:#14233b}.ds-stage-foot{display:block;padding:8px 16px;background:#f5f7fb;border-top:1px solid #dfe5ee;color:#1a56e8}"
+    },
+    {
+      "name": "Status pill",
+      "kind": "chip",
+      "description": "Order status in words.",
+      "html": "<span class=\"ds-pill\">Livrée</span>",
+      "css": ".ds-pill{font:500 12px Geist,sans-serif;background:#dcf5e7;color:#0a5535;border-radius:999px;padding:4px 10px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The work comes first",
+    "overview": "A company dashboard where what waits for the seller leads, before any chart. White page, pale blue-grey\nmenu, navy text and one blue. It is direct: the next action is written on the card or in the line, so most\nwork is one click.",
+    "keyCharacteristics": [
+      "One page, one scroll.",
+      "The next action is always visible, in words.",
+      "Same screens in Arabic (right to left, default) and French."
+    ],
+    "rules": [
+      {
+        "name": "The one blue rule",
+        "body": "Blue means \"you can click it\", \"this is chosen\" or the main data. Never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The green and red rule",
+        "body": "Green says good, red says bad or lost, amber says check it. A warning always has words.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** give each view one filled blue button.",
+      "**Do** put `dir=\"auto\"` on product names, so French names are cut at their end on the Arabic screen.",
+      "**Do** give the phone large tap targets: 44px call buttons, whole lines that open the order."
+    ],
+    "donts": [
+      "**Don't** put a list in its own scrolling box, or a card inside a card.",
+      "**Don't** join facts with middle dots; use spacing.",
+      "**Don't** use blur, gradients or a second accent colour."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f3d9a23490fe57013c1abc9ba85e9bbb9e2c5642538a6bd88d7245b1d9ebb42d"
+  }
+}

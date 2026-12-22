@@ -128,7 +128,7 @@ export function CourierSection({
                 {t.courierSettings.missingHelp}
               </p>
               <ul
-                className="max-h-64 divide-y overflow-y-auto border-t"
+                className="divide-y border-t"
                 dir="ltr"
               >
                 {r.missing.map((m) => (

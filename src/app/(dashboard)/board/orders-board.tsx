@@ -3,6 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { closedAt, collectedOf, expectedOf, getUnpaid, isLate } from "@/lib/cash";
 import { bestCallTime } from "@/lib/call-times";
 import { getCourier, syncInBackgroundIfStale } from "@/lib/courier";
+import { PageIntro } from "@/components/page-intro";
 import { db } from "@/lib/db";
 import { formatAgo, formatPercent } from "@/lib/format";
 import { todayKey } from "@/lib/stats";
@@ -19,24 +20,23 @@ import { CALLER_STAGES, STAGES, type CourierInfo, type Stage } from "./types";
 
 type Search = Record<string, string | string[] | undefined>;
 
-/** The order screen: four stages, the list of the chosen one, and one order open beside it. */
+/** The order screen: four stages and the list of the chosen one. */
 export async function OrdersBoard({ sp, caller = false }: { sp: Search; caller?: boolean }) {
   const allowed: readonly Stage[] = caller ? CALLER_STAGES : STAGES;
   const stage = allowed.find((s) => s === sp.stage) ?? "call";
-  const base = caller ? "/confirmation" : "/";
+  const base = caller ? "/confirmation" : "/todo";
   const [t, totals, toRescue] = await Promise.all([getDictionary(), stageTotals(), countToRescue()]);
 
   return (
     <>
-      <h1 className="sr-only">{t.nav.orders}</h1>
+      <PageIntro title={t.nav.today} />
       <StagePath
         base={base}
         current={stage}
         stages={allowed.map((key) => ({
           key,
-          // The caller only sees the parcels to call about, and no money totals.
+          // The caller only sees the parcels to call about.
           count: caller && key === "road" ? toRescue : totals[key].count,
-          value: caller ? null : totals[key].value,
           alert: key === "road" && !caller ? toRescue : 0,
         }))}
       />
@@ -84,16 +84,8 @@ async function WorkStage({ stage, sp, caller, base }: { stage: Exclude<Stage, "m
     }
   }
 
-  return (
-    <>
-      {best && rows.length > 0 && (
-        <p data-list-only className="mb-2 shrink-0 text-[15px] text-muted-foreground">
-          {fill(t.board.bestTime, { from: `${best.from}:00`, to: `${best.to}:00`, pct: formatPercent(Math.round(best.rate * 100) / 100, locale) })}
-        </p>
-      )}
-      <Board key={stage} rows={rows} stage={stage} base={base} caller={caller} courier={info} editor={editor} />
-    </>
-  );
+  const hint = best && fill(t.board.bestTime, { from: `${best.from}:00`, to: `${best.to}:00`, pct: formatPercent(Math.round(best.rate * 100) / 100, locale) });
+  return <Board key={stage} hint={hint} rows={rows} stage={stage} base={base} caller={caller} courier={info} editor={editor} />;
 }
 
 /** Delivered and returned parcels the courier has not paid yet; one payment covers many of them. */
@@ -111,7 +103,7 @@ async function MoneyStage() {
     );
   }
   return (
-    <>
+    <div>
       <UnpaidList
         today={todayKey()}
         rows={orders.map((o) => {
@@ -129,9 +121,9 @@ async function MoneyStage() {
           };
         })}
       />
-      <Link href="/cash" className={`${buttonVariants({ variant: "ghost" })} mt-3 h-10 text-[15px]`}>
+      <Link href="/cash" className={`${buttonVariants({ variant: "ghost" })} mt-2 h-10 w-fit shrink-0 text-[15px]`}>
         {t.cash.payoutsTitle}
       </Link>
-    </>
+    </div>
   );
 }

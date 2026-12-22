@@ -58,10 +58,10 @@ export function WilayaReturns({ rows }: { rows: WilayaReturnRow[] }) {
   }
 
   return (
-    <section className="rounded-xl bg-card p-5 ring-1 ring-border">
+    <section className="rounded-lg border bg-card p-4">
       <div className="mb-3">
         <h2 className="text-base font-semibold">{w.title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{w.description}</p>
+        <p className="mt-1 text-sm text-muted-foreground max-md:hidden">{w.description}</p>
       </div>
 
       {rows.length === 0 ? (
@@ -76,7 +76,7 @@ export function WilayaReturns({ rows }: { rows: WilayaReturnRow[] }) {
           {/* Phone: cards, so the switch is always in reach. */}
           <ul className="divide-y md:hidden">
             {shown.map((r) => (
-              <li key={r.wilayaCode} className="flex items-center gap-3 py-3">
+              <li key={r.wilayaCode} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
                     {r.label}
@@ -86,18 +86,13 @@ export function WilayaReturns({ rows }: { rows: WilayaReturnRow[] }) {
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                    {w.parcels}: {r.delivered} / <span className={cn(r.returned > 0 && "text-negative")}>{r.returned}</span> ·{" "}
-                    <span className={cn("font-medium", r.bad ? "text-negative" : "text-foreground")}>{pct(r.returnRate)}</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {w.homeDesk}: {pct(r.homeRate)} · {pct(r.deskRate)}
-                  </p>
-                  <p className="text-xs tabular-nums">
-                    <span className="text-muted-foreground">{w.loss}: </span>
-                    {r.loss > 0 ? <span className="text-negative">− {money(r.loss)}</span> : money(0)}
-                    <span className="text-muted-foreground"> · {w.net}: </span>
-                    <span className={cn(r.net < 0 && "text-negative")}>{money(r.net)}</span>
+                  <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums">
+                    <span>
+                      {w.returnRate}: <span className={cn("font-medium", r.bad ? "text-negative" : "text-foreground")}>{pct(r.returnRate)}</span>
+                    </span>
+                    <span>
+                      {w.net}: <span className={cn(r.net < 0 ? "text-negative" : "text-foreground")}>{money(r.net)}</span>
+                    </span>
                   </p>
                 </div>
                 {r.hasFee && (

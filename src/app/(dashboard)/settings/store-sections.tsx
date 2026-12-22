@@ -138,8 +138,8 @@ export function DeliveryFeesSection({ rows }: { rows: FeeRow[] }) {
           />
         </div>
 
-        <div className="max-h-[28rem] overflow-y-auto rounded-lg border">
-          <div className="sticky top-0 z-[1] grid grid-cols-[1fr_5rem_5rem_3rem] items-center gap-2 border-b bg-muted px-3 py-2 text-xs font-medium text-muted-foreground sm:grid-cols-[1fr_7rem_7rem_4rem]">
+        <div className="rounded-lg border">
+          <div className="sticky top-13 z-[1] grid grid-cols-[1fr_5rem_5rem_3rem] items-center gap-2 rounded-t-lg border-b bg-muted px-3 py-2 text-xs md:top-14 font-medium text-muted-foreground sm:grid-cols-[1fr_7rem_7rem_4rem]">
             <span>{t.feesSettings.wilaya}</span>
             <span>{t.feesSettings.home}</span>
             <span>{t.feesSettings.desk}</span>
@@ -170,7 +170,7 @@ export function DeliveryFeesSection({ rows }: { rows: FeeRow[] }) {
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="sticky bottom-[calc(var(--menu-height,0px)+env(safe-area-inset-bottom))] -mx-4 flex flex-wrap items-center justify-between gap-2 border-t bg-card px-4 py-3">
           <span className="text-sm text-muted-foreground">{changed > 0 && fill(t.feesSettings.changed, { count: changed })}</span>
           <div className="flex gap-2">
             {changed > 0 && (

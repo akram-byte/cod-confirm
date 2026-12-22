@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
  * "confirmed" badge. Source files and PNGs live in public/brand/.
  */
 
-/** App icon: ink tile, mint badge, ink tick. Same in light and dark. */
+/** App icon: blue tile, white badge, blue tick. Same in light and dark. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={cn("size-8 shrink-0", className)}>
-      <rect width="64" height="64" rx="15" fill="#0f1a15" />
+      <rect width="64" height="64" rx="15" fill="#1a56e8" />
       <rect x="0.5" y="0.5" width="63" height="63" rx="14.5" fill="none" className="stroke-transparent dark:stroke-white/15" />
-      <circle cx="32" cy="32" r="18" fill="#2fbf85" />
-      <path d="M24.2 32.6l5.6 5.6 10.6-11.2" fill="none" stroke="#0f1a15" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="32" cy="32" r="18" fill="#ffffff" />
+      <path d="M24.2 32.6l5.6 5.6 10.6-11.2" fill="none" stroke="#1a56e8" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -20,7 +20,7 @@ export async function AccessBanner() {
   return (
     <div
       role="status"
-      className="mb-6 flex items-start gap-3 rounded-xl bg-[var(--pill-warning-bg)] px-4 py-3 text-[15px] text-[var(--pill-warning-ink)]"
+      className="mb-3 flex shrink-0 items-start gap-3 rounded-lg bg-[var(--pill-warning-bg)] px-4 py-2 text-[15px] text-[var(--pill-warning-ink)]"
     >
       <Clock className="mt-0.5 size-5 shrink-0" />
       <p>

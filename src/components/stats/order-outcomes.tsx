@@ -1,7 +1,6 @@
 import type { Dictionary } from "@/i18n/ar";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/config";
-import { formatDZD } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +20,6 @@ export type Journey = {
   shipped: number; // on the road now
   delivered: number;
   returned: number;
-  sales: number;
-  returnCosts: number;
 };
 
 // Palest tint to full hue, one step per stage.
@@ -44,29 +41,29 @@ export function OrderJourney({ data, t, locale }: { data: Journey; t: Dictionary
   ] as const;
 
   return (
-    <section className="flex h-full flex-col rounded-xl bg-card p-5 ring-1 ring-border">
+    <section className="rounded-lg border bg-card p-4">
       <h2 className="text-base font-semibold">{j.title}</h2>
 
       {data.orders === 0 ? (
         <p className="mt-4 rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">{t.home.outcomesEmpty}</p>
       ) : (
-        <ol className="mt-5 mb-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-1.5">
+        <ol className="mt-3 grid grid-cols-4 gap-x-1.5">
           {steps.map((s, i) => {
             const share = s.value / data.orders;
             return (
               <li key={s.key} className="min-w-0">
-                <p className="text-sm text-muted-foreground">{j.steps[s.key]}</p>
-                <p className={cn("mt-0.5 text-[28px] leading-9 font-semibold tabular-nums", s.value === 0 && "text-muted-foreground")}>
+                <p className="truncate text-[13px] text-muted-foreground sm:text-sm">{j.steps[s.key]}</p>
+                <p className={cn("text-2xl leading-8 font-semibold tabular-nums", s.value === 0 && "text-muted-foreground")}>
                   {s.value}
                 </p>
                 {/* The rung: as tall as this step's share of what was received. */}
-                <div className="mt-2 flex h-20 items-end border-b border-border">
+                <div className="mt-1 flex h-14 items-end border-b border-border">
                   <div
                     className={cn("w-full rounded-t-[4px]", RUNGS[i])}
                     style={{ height: `${Math.max(share * 100, s.value > 0 ? 4 : 0)}%` }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+                <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
                   {i === 0 ? fill(j.total, { count: data.orders }) : fill(j.ofReceived, { pct: formatPercent(share, locale) })}
                 </p>
                 <p className={cn("mt-0.5 min-h-4 text-xs tabular-nums", s.tone === "bad" ? "text-negative" : "text-muted-foreground")}>
@@ -76,22 +73,6 @@ export function OrderJourney({ data, t, locale }: { data: Journey; t: Dictionary
             );
           })}
         </ol>
-      )}
-
-      {/* The cash at the end of the road, and what the road cost: pinned to the card's foot. */}
-      {data.orders > 0 && (
-        <dl className="mt-auto grid grid-cols-2 gap-px overflow-hidden rounded-md bg-border ring-1 ring-border [&>div]:bg-hue-soft">
-          <div className="px-4 py-3">
-            <dt className="text-xs text-hue-ink/80">{t.home.deliveredMoney}</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-hue-ink tabular-nums">{formatDZD(data.sales, locale)}</dd>
-          </div>
-          <div className="px-4 py-3">
-            <dt className="text-xs text-hue-ink/80">{j.returnCosts}</dt>
-            <dd className={cn("mt-0.5 text-lg font-semibold tabular-nums", data.returnCosts > 0 ? "text-negative" : "text-muted-foreground")}>
-              {formatDZD(data.returnCosts, locale)}
-            </dd>
-          </div>
-        </dl>
       )}
     </section>
   );

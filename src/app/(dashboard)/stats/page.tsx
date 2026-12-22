@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { KpiStrip } from "@/components/stats/kpi-strip";
 import { OrderJourney } from "@/components/stats/order-outcomes";
 import { PageIntro } from "@/components/page-intro";
-import { OrdersChart, ProfitChart } from "@/components/stats/lazy-charts";
+import { DayCharts } from "@/components/stats/lazy-charts";
+import { PhoneTabs } from "@/components/phone-tabs";
+import { Segmented } from "@/components/segmented";
 import { RangePicker } from "@/components/stats/range-picker";
 import { getStats, parseRange, todayKey } from "@/lib/stats";
 import { formatDZD } from "@/lib/money";
@@ -20,11 +22,16 @@ import { WilayaReturns, type WilayaReturnRow } from "./wilaya-returns";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
-  return { title: t.pages.stats.title };
+  return { title: t.nav.stats };
 }
 
+/** One question per view, each on one screen: ?view=… */
+const VIEWS = ["overview", "products", "wilayas", "ads"] as const;
+
 export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
-  const range = parseRange(await searchParams);
+  const sp = await searchParams;
+  const range = parseRange(sp);
+  const view = VIEWS.find((v) => v === sp.view) ?? "overview";
   const [t, locale, s, report, productReport, products] = await Promise.all([
     getDictionary(),
     getLocale(),
@@ -70,65 +77,51 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
     { label: t.stats.adSpend, value: s.adSpend, sign: -1 },
   ];
 
+  const rangeQuery = range.preset === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.preset}`;
+  const key = `${range.from}-${range.to}`;
+  const card = "rounded-lg border bg-card p-4";
+
   return (
-    <>
-      <PageIntro title={t.pages.stats.title} description={t.stats.basis} />
-      <div className="mb-4">
-        <RangePicker key={`${range.from}-${range.to}`} from={range.from} to={range.to} preset={range.preset} />
-      </div>
+    <div>
+      <PageIntro title={t.nav.stats}>
+        <Segmented
+          label={t.pages.stats.title}
+          className="max-md:w-full"
+          full
+          value={view}
+          items={VIEWS.map((v) => ({ key: v, label: t.stats.views[v], href: `/stats?${rangeQuery}&view=${v}` }))}
+        />
+        <RangePicker key={key} from={range.from} to={range.to} preset={range.preset} />
+      </PageIntro>
 
-      <KpiStrip
-        items={[
-          { label: t.stats.orders, value: String(s.orders), hint: fill(t.stats.pending, { count: s.pending }) },
-          { label: t.stats.confirmationRate, value: pct(s.confirmationRate), hint: t.stats.confirmationHint },
-          {
-            label: t.stats.deliveryRate,
-            value: pct(s.deliveryRate),
-            hint: fill(t.stats.onTheRoad, { count: s.shipped }),
-          },
-          {
-            label: t.stats.returnRate,
-            value: pct(s.returnRate),
-            hint: t.stats.returnHint,
-            tone: s.returnRate !== null && s.returnRate > 0.25 ? "bad" : undefined,
-          },
-          { label: t.stats.profit, value: money(s.profit), tone: s.profit < 0 ? "bad" : undefined, lead: true },
-        ]}
-      />
-
-      {/* Two columns that each stack their cards, so both columns end level:
-          left = the charts (2/3), right = the money (1/3). */}
-      <div className="@container mt-3">
-        <div className="grid items-start gap-3 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="grid gap-3">
-            <section className="rounded-xl bg-card p-5 ring-1 ring-border">
-              <h2 className="mb-3 text-base font-semibold">{t.stats.ordersChart}</h2>
-              {s.orders === 0 ? (
-                <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
-                  {t.stats.noData}
-                </p>
-              ) : (
-                <OrdersChart data={chartDays} />
-              )}
-            </section>
-            <section className="rounded-xl bg-card p-5 ring-1 ring-border">
-              <h2 className="mb-3 text-base font-semibold">{t.stats.profitChart}</h2>
-              {s.orders === 0 && s.adSpend === 0 ? (
-                <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
-                  {t.stats.noData}
-                </p>
-              ) : (
-                <ProfitChart data={chartDays} />
-              )}
-            </section>
-          </div>
-
-          <div className="grid gap-3">
-            <section className="rounded-xl bg-card p-5 ring-1 ring-border">
-              <h2 className="mb-3 text-base font-semibold">{t.stats.profitTitle}</h2>
-              <dl className="text-sm">
+      {view === "overview" && (
+        <>
+          <KpiStrip
+            className="mb-3 shrink-0"
+            items={[
+              { label: t.stats.profit, value: money(s.profit), tone: s.profit < 0 ? "bad" : undefined, lead: true },
+              { label: t.stats.orders, value: String(s.orders), hint: fill(t.stats.pending, { count: s.pending }) },
+              { label: t.stats.confirmationRate, value: pct(s.confirmationRate), formula: t.stats.confirmationHint },
+              { label: t.stats.deliveryRate, value: pct(s.deliveryRate), hint: fill(t.stats.onTheRoad, { count: s.shipped }) },
+              {
+                label: t.stats.returnRate,
+                value: pct(s.returnRate),
+                formula: t.stats.returnHint,
+                tone: s.returnRate !== null && s.returnRate > 0.25 ? "bad" : undefined,
+              },
+            ]}
+          />
+          <PhoneTabs
+            label={t.pages.stats.title}
+            labels={[t.stats.parts.charts, t.stats.parts.money, t.stats.parts.journey, t.stats.parts.reasons]}
+            className="gap-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          >
+            <DayCharts data={chartDays} empty={{ orders: s.orders === 0, profit: s.orders === 0 && s.adSpend === 0 }} />
+            <section className={card}>
+              <h2 className="mb-1 text-base font-semibold">{t.stats.profitTitle}</h2>
+              <dl className="text-[15px]">
                 {breakdown.map((b) => (
-                  <div key={b.label} className="flex justify-between gap-2 border-b border-rule py-2">
+                  <div key={b.label} className="flex justify-between gap-2 border-b border-rule py-1.5">
                     <dt className="text-muted-foreground">{b.label}</dt>
                     <dd className="tabular-nums">
                       {b.sign < 0 && b.value > 0 ? "− " : ""}
@@ -136,71 +129,67 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
                     </dd>
                   </div>
                 ))}
-                <div className="flex justify-between gap-2 pt-3 text-base font-bold">
+                <div className="flex justify-between gap-2 pt-2.5 text-lg font-semibold">
                   <dt>{t.stats.profit}</dt>
                   <dd className={cn("tabular-nums", s.profit < 0 && "text-negative")}>{money(s.profit)}</dd>
                 </div>
               </dl>
             </section>
-            <AdSpendCard
-              key={`${range.from}-${range.to}`}
-              today={todayKey()}
-              entries={s.adEntries}
-              products={products}
+            <OrderJourney
+              t={t}
+              locale={locale}
+              data={{
+                orders: s.orders,
+                pending: s.pending,
+                cancelled: s.cancelled,
+                confirmed: s.confirmed,
+                shipped: s.shipped,
+                delivered: s.delivered,
+                returned: s.returned,
+              }}
             />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <OrderJourney
-          t={t}
-          locale={locale}
-          data={{
-            orders: s.orders,
-            pending: s.pending,
-            cancelled: s.cancelled,
-            confirmed: s.confirmed,
-            shipped: s.shipped,
-            delivered: s.delivered,
-            returned: s.returned,
-            sales: s.sales,
-            returnCosts: s.returnCosts,
-          }}
-        />
-      </div>
-
-      {s.cancelled > 0 && (
-        <section className="mt-3 rounded-xl bg-card p-5 ring-1 ring-border">
-          <h2 className="mb-3 text-base font-semibold">{t.stats.cancelReasonsTitle}</h2>
-          <ul className="space-y-3 text-sm">
-            {s.cancelReasons.map(({ reason, count }) => (
-              <li key={reason ?? "none"}>
-                <div className="flex justify-between gap-2">
-                  <span>{reason ? t.cancelReason[reason] : t.stats.cancelNoReason}</span>
-                  <span className="text-muted-foreground tabular-nums">
-                    <span className="font-medium text-foreground">{count}</span> · {pct(count / s.cancelled)}
-                  </span>
-                </div>
-                <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn("h-full rounded-full", reason ? "bg-data" : "bg-muted-foreground/40")}
-                    style={{ width: `${(count / s.cancelled) * 100}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+            {s.cancelled > 0 ? (
+              <section className={card}>
+                <h2 className="mb-3 text-base font-semibold">{t.stats.cancelReasonsTitle}</h2>
+                <ul className="space-y-2.5 text-sm">
+                  {s.cancelReasons.map(({ reason, count }) => (
+                    <li key={reason ?? "none"}>
+                      <div className="flex justify-between gap-2">
+                        <span>{reason ? t.cancelReason[reason] : t.stats.cancelNoReason}</span>
+                        <span className="tabular-nums">
+                          <span className="font-medium">{count}</span> <span className="text-muted-foreground">({pct(count / s.cancelled)})</span>
+                        </span>
+                      </div>
+                      <div aria-hidden className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={cn("h-full rounded-full", reason ? "bg-data" : "bg-muted-foreground/40")}
+                          style={{ width: `${(count / s.cancelled) * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </PhoneTabs>
+        </>
       )}
-
-      <div className="mt-3">
-        <ProductCosts rows={productReport.rows} generalAds={productReport.generalAds} t={t} locale={locale} />
-      </div>
-
-      <div className="mt-3">
-        <WilayaReturns rows={wilayaRows} />
-      </div>
-    </>
+      {view === "products" && (
+        <div>
+          <ProductCosts rows={productReport.rows} generalAds={productReport.generalAds} t={t} locale={locale} />
+        </div>
+      )}
+      {view === "wilayas" && (
+        <div>
+          <WilayaReturns rows={wilayaRows} />
+        </div>
+      )}
+      {view === "ads" && (
+        <div className="w-full max-w-3xl">
+          <AdSpendCard key={key} today={todayKey()} entries={s.adEntries} products={products} />
+        </div>
+      )}
+      {view !== "ads" && <p className="mt-4 text-sm text-muted-foreground">{t.stats.basis}</p>}
+    </div>
   );
 }

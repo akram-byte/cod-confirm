@@ -19,7 +19,7 @@ export function Providers({
 }) {
   const dir = dirOf(locale);
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
       <DirectionProvider direction={dir}>
         <I18nProvider locale={locale} t={t}>
           <TooltipProvider>

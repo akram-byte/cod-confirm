@@ -58,14 +58,14 @@ export function ProductList({ products, baseUrl }: { products: ProductRow[]; bas
   }
 
   const add = (
-    <Link href="/products/new" className={cn(buttonVariants(), "h-10 px-4 text-[15px]")}>
+    <Link href="/products/new" className={cn(buttonVariants(), "h-11 px-4 text-[15px] max-md:w-full md:h-10")}>
       <Plus className="size-4" />
       {p.add}
     </Link>
   );
 
   return (
-    <>
+    <div>
       <PageIntro title={p.title} description={p.description}>
         {products.length > 0 && add}
       </PageIntro>
@@ -76,9 +76,9 @@ export function ProductList({ products, baseUrl }: { products: ProductRow[]; bas
       ) : (
         <ul className="rounded-lg border bg-card">
           {products.map((it) => (
-            <li key={it.id} className="flex items-center gap-2 border-b py-2.5 pe-2 last:border-b-0 sm:gap-3 sm:pe-3">
+            <li key={it.id} className="flex items-center gap-2 border-b py-2 pe-1.5 last:border-b-0 sm:gap-3 sm:pe-3">
               <Link href={`/products/${it.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md ps-3 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:ps-4">
-                <ProductPhoto id={it.photo} className={cn(!it.active && "opacity-50")} />
+                <ProductPhoto id={it.photo} className={cn("max-md:size-11", !it.active && "opacity-50")} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
                     <bdi className={cn("truncate text-base font-semibold", !it.active && "text-muted-foreground")}>{it.name}</bdi>
@@ -86,11 +86,11 @@ export function ProductList({ products, baseUrl }: { products: ProductRow[]; bas
                   </span>
                   <span className="mt-0.5 flex flex-wrap gap-x-4 text-[15px] text-muted-foreground">
                     <span className="font-medium text-foreground tabular-nums">{formatDZD(it.price, locale)}</span>
-                    <span className="tabular-nums">{fill(p.marginText, { amount: formatDZD(it.price - it.cost, locale) })}</span>
-                    {it.sizes.length > 0 && <span>{fill(p.sizesCount, { count: it.sizes.length })}</span>}
-                    {it.colors.length > 0 && <span>{fill(p.colorsCount, { count: it.colors.length })}</span>}
+                    <span className="tabular-nums max-md:hidden">{fill(p.marginText, { amount: formatDZD(it.price - it.cost, locale) })}</span>
+                    {it.sizes.length > 0 && <span className="max-md:hidden">{fill(p.sizesCount, { count: it.sizes.length })}</span>}
+                    {it.colors.length > 0 && <span className="max-md:hidden">{fill(p.colorsCount, { count: it.colors.length })}</span>}
                     {it.offers.length > 0 && (
-                      <span className="tabular-nums">{fill(p.offerText, { count: it.offers[0].quantity, total: formatDZD(it.offers[0].total, locale) })}</span>
+                      <span className="tabular-nums max-md:hidden">{fill(p.offerText, { count: it.offers[0].quantity, total: formatDZD(it.offers[0].total, locale) })}</span>
                     )}
                     {it.left !== null && (
                       <span className={cn("tabular-nums", it.left === 0 && "text-negative")}>{it.left === 0 ? t.stock.soldOut : fill(t.stock.leftCount, { count: it.left })}</span>
@@ -165,6 +165,6 @@ export function ProductList({ products, baseUrl }: { products: ProductRow[]; bas
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

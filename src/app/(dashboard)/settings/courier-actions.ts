@@ -63,7 +63,7 @@ export async function saveCourier(input: { choice: string; fromWilaya: number; v
       },
     });
     revalidatePath("/settings");
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     const label = choice === "none" ? null : courierFor({ name: choice, keys, fromWilaya }).label;
     return { ok: true, label };
   } catch (e) {

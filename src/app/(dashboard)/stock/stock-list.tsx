@@ -57,10 +57,10 @@ export function StockList({ rows }: { rows: StockRow[] }) {
     );
 
   return (
-    <>
-      <PageIntro title={s.title} description={tracked.length > 0 ? fill(s.summary, { count: pieces, value: formatDZD(value, locale) }) : s.intro}>
+    <div>
+      <PageIntro keep={tracked.length > 0} title={s.title} description={tracked.length > 0 ? fill(s.summary, { count: pieces, value: formatDZD(value, locale) }) : s.intro}>
         {rows.length > 8 && (
-          <label className="relative block w-64 max-w-full">
+          <label className="relative block w-full md:w-64">
             <span className="sr-only">{s.search}</span>
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={s.search} className="h-10 ps-9 text-[15px] md:text-[15px]" />
@@ -70,15 +70,16 @@ export function StockList({ rows }: { rows: StockRow[] }) {
 
       <ul className="rounded-lg border bg-card">
         {found.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-3 last:border-b-0 sm:px-4 md:flex-nowrap">
-            <Link href={`/stock/${r.id}`} className="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring md:basis-0">
-              <ProductPhoto id={r.photo} />
+          <li key={r.id} className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0 sm:px-4">
+            <Link href={`/stock/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ProductPhoto id={r.photo} className="max-md:size-11" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
                   <bdi className="truncate text-base font-semibold">{r.name}</bdi>
-                  {!r.active && <span className="shrink-0 rounded bg-muted px-1.5 text-[13px] leading-5 text-muted-foreground">{t.products.inactive}</span>}
+                  {!r.active && <span className="shrink-0 rounded bg-muted max-md:hidden px-1.5 text-[13px] leading-5 text-muted-foreground">{t.products.inactive}</span>}
                 </span>
-                <span className="mt-0.5 block text-[15px] text-muted-foreground">
+                <span className="mt-0.5 line-clamp-2 text-sm leading-5 text-muted-foreground md:line-clamp-1 md:text-[15px]">
+                  {!r.active && <span className="md:hidden">{t.products.inactive}. </span>}
                   {!r.tracked ? (
                     s.notCounted
                   ) : r.low.length > 0 ? (
@@ -94,19 +95,20 @@ export function StockList({ rows }: { rows: StockRow[] }) {
               </span>
             </Link>
             {r.tracked && (
-              <dl className="grid flex-1 grid-cols-3 gap-2 text-center md:w-72 md:flex-none">
-                <Figure label={s.toSell} value={r.left} strong bad={r.left === 0} />
-                <Figure label={s.reserved} value={r.reserved} />
-                <Figure label={s.road} value={r.road} />
+              <dl className="grid gap-2 text-center md:w-72 md:grid-cols-3">
+                <Figure label={s.toSell} value={r.left} strong bad={r.left === 0} className="max-md:min-w-7 max-md:[&_dt]:sr-only" />
+                <Figure label={s.reserved} value={r.reserved} className="max-md:hidden" />
+                <Figure label={s.road} value={r.road} className="max-md:hidden" />
               </dl>
             )}
             <Button
               variant="outline"
-              className={cn("h-10 px-3 text-[15px] md:w-44", !r.tracked && "max-md:w-full")}
+              className={cn("h-10 px-3 text-[15px] md:w-44", r.tracked && "max-md:w-10 max-md:px-0")}
+              aria-label={r.tracked ? s.modes.RECEIVED : s.countNow}
               onClick={() => setOpen({ row: r, mode: r.tracked ? "RECEIVED" : "COUNTED" })}
             >
               {r.tracked && <Plus />}
-              {r.tracked ? s.modes.RECEIVED : s.countNow}
+              {r.tracked ? <span className="max-md:hidden">{s.modes.RECEIVED}</span> : s.modes.COUNTED}
             </Button>
           </li>
         ))}
@@ -118,13 +120,13 @@ export function StockList({ rows }: { rows: StockRow[] }) {
         start={open?.mode ?? "RECEIVED"}
         onClose={() => setOpen(null)}
       />
-    </>
+    </div>
   );
 }
 
-function Figure({ label, value, strong, bad }: { label: string; value: number; strong?: boolean; bad?: boolean }) {
+function Figure({ label, value, strong, bad, className }: { label: string; value: number; strong?: boolean; bad?: boolean; className?: string }) {
   return (
-    <div className="flex flex-col-reverse">
+    <div className={cn("flex flex-col-reverse", className)}>
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className={cn("text-lg leading-6 tabular-nums", strong ? "font-semibold" : "text-muted-foreground", bad && "text-negative")}>{value}</dd>
     </div>

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/i18n/client";
+import { ShowMoreList } from "@/components/show-more";
 import { formatDZD } from "@/lib/money";
 import { saveAdSpend } from "./actions";
 
@@ -70,12 +71,12 @@ export function AdSpendCard({
             });
           }}
         >
-          <label className="space-y-1 text-xs text-muted-foreground">
+          <label className="grid gap-1 text-xs text-muted-foreground">
             <span>{t.stats.adDate}</span>
             <Input type="date" value={day} max={today} onChange={(e) => pick(e.target.value, productId)} className="h-9 w-40" required />
           </label>
           {products.length > 0 && (
-            <label className="space-y-1 text-xs text-muted-foreground">
+            <label className="grid gap-1 text-xs text-muted-foreground">
               <span>{t.stats.adProduct}</span>
               <NativeSelect value={productId} onChange={(e) => pick(day, e.target.value)} className="h-9 w-44">
                 <NativeSelectOption value="">{t.stats.adAllProducts}</NativeSelectOption>
@@ -87,7 +88,7 @@ export function AdSpendCard({
               </NativeSelect>
             </label>
           )}
-          <label className="space-y-1 text-xs text-muted-foreground">
+          <label className="grid gap-1 text-xs text-muted-foreground">
             <span>{t.stats.adAmount}</span>
             <Input
               inputMode="numeric"
@@ -107,8 +108,12 @@ export function AdSpendCard({
         {entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t.stats.adNone}</p>
         ) : (
-          <div className="rounded-lg border">
-            <ul className="max-h-64 divide-y overflow-y-auto text-sm">
+          <div>
+            <div className="mb-2 flex justify-between text-sm font-medium">
+              <span>{t.stats.adTotal}</span>
+              <span className="tabular-nums">{formatDZD(total, locale)}</span>
+            </div>
+            <ShowMoreList first={8} className="text-sm">
               {entries.map((e) => (
                 <li key={`${e.day}-${e.productId}`}>
                   <button
@@ -118,17 +123,13 @@ export function AdSpendCard({
                   >
                     <span className="min-w-0 truncate">
                       <span className="tabular-nums">{e.day.split("-").reverse().join("/")}</span>
-                      <span className="text-muted-foreground"> · {e.productId ? (nameOf.get(e.productId) ?? "—") : t.stats.adAllProducts}</span>
+                      <span className="ms-3 text-muted-foreground">{e.productId ? (nameOf.get(e.productId) ?? "—") : t.stats.adAllProducts}</span>
                     </span>
                     <span className="shrink-0 tabular-nums">{formatDZD(e.amount, locale)}</span>
                   </button>
                 </li>
               ))}
-            </ul>
-            <div className="flex justify-between border-t bg-muted/40 px-3 py-2 text-sm font-medium">
-              <span>{t.stats.adTotal}</span>
-              <span className="tabular-nums">{formatDZD(total, locale)}</span>
-            </div>
+            </ShowMoreList>
           </div>
         )}
       </CardContent>

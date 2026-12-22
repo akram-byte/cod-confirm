@@ -1,20 +1,19 @@
-/** The title row of every dashboard screen: the h1, one line about the data, and real actions only. */
-export function PageIntro({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
+import { cn } from "@/lib/utils";
+
+/**
+ * The first line of a screen: its name, one line about the data, and its filters or actions.
+ * On a phone the name is already in the top line, so only filters and actions take room;
+ * `keep` also shows the description there (when it is a figure, not an explanation).
+ */
+export function PageIntro({ title, description, keep = false, children }: { title: string; description?: React.ReactNode; keep?: boolean; children?: React.ReactNode }) {
+  const phoneText = keep && !!description;
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="text-[26px] leading-tight font-bold tracking-tight md:text-[30px]">{title}</h1>
-        {description && <p className="mt-1.5 text-[15px] text-muted-foreground">{description}</p>}
+    <div className={cn("flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 md:mb-4", (children || phoneText) && "mb-3")}>
+      <div className="min-w-0 md:flex-1 md:basis-52">
+        <h1 className="text-[22px] leading-7 font-semibold tracking-tight max-md:sr-only">{title}</h1>
+        {description && <p className={cn("text-sm text-muted-foreground", !phoneText && "max-md:hidden")}>{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{children}</div>}
     </div>
   );
 }

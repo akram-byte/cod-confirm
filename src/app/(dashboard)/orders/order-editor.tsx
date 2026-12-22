@@ -149,10 +149,10 @@ export function OrderEditor({
         e.preventDefault();
         submit(false);
       }}
-      className="space-y-6"
+      className="space-y-3"
     >
-      <section className="space-y-4 rounded-xl border bg-card p-4 md:p-5">
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+      <section className="space-y-3 rounded-lg border bg-card p-4">
+        <div className="grid grid-cols-[1fr_auto] gap-3">
           <Field id="productId" label={t.orderFields.product} error={errors.productId}>
             <NativeSelect
               id="productId"
@@ -195,7 +195,7 @@ export function OrderEditor({
           </p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <Field id="customerName" label={t.orderFields.name} error={errors.customerName}>
             <Input
               id="customerName"
@@ -229,7 +229,7 @@ export function OrderEditor({
 
         <LocationFields wilayas={wilayas} fees={fees} value={location} onChange={updateLocation} errors={errors} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <Field
             id="deliveryFee"
             label={t.orderFields.deliveryFee}
@@ -255,7 +255,7 @@ export function OrderEditor({
         </div>
       </section>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex gap-2">
           <Button type="submit" disabled={pending} className="min-w-28">
             {pending && <Loader2 className="size-4 animate-spin" />}

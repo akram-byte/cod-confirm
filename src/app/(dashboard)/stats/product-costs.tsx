@@ -13,9 +13,9 @@ export function ProductCosts({ rows, generalAds, t, locale }: { rows: ProductRow
   const anyAds = rows.some((r) => r.ads > 0);
 
   return (
-    <section className="rounded-xl bg-card p-5 ring-1 ring-border">
+    <section className="rounded-lg border bg-card p-4">
       <h2 className="text-base font-semibold">{p.title}</h2>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">{p.description}</p>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground max-md:hidden">{p.description}</p>
       {rows.length === 0 ? (
         <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">{t.stats.noData}</p>
       ) : (
@@ -26,34 +26,24 @@ export function ProductCosts({ rows, generalAds, t, locale }: { rows: ProductRow
             {rows.map((r) => {
               const losing = r.adsPerDelivered !== null && r.marginPerDelivered !== null && r.adsPerDelivered > r.marginPerDelivered;
               return (
-                <li key={r.productId} className="py-3">
+                <li key={r.productId} className="py-2">
                   <div className="flex items-baseline justify-between gap-3">
                     <span dir="auto" className="min-w-0 truncate font-medium">
                       {r.name}
                     </span>
                     <span className={cn("shrink-0 font-medium tabular-nums", r.profit < 0 && "text-negative")}>{money(r.profit)}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {fill(p.ordersLine, { orders: r.orders, returned: r.returned })} · {p.delivered}: <span className="tabular-nums">{r.delivered}</span>
+                  <p className="text-sm text-muted-foreground tabular-nums">{fill(p.ordersLine, { orders: r.orders, returned: r.returned })}</p>
+                  <p className="flex flex-wrap gap-x-4 text-sm tabular-nums">
                     {r.ads > 0 && (
-                      <>
-                        {" "}
-                        · {p.ads}: <span className="tabular-nums">{money(r.ads)}</span>
-                      </>
+                      <span className={cn(losing && "font-semibold text-negative")}>
+                        <span className="text-muted-foreground">{p.adsPerDelivered}:</span> {r.delivered === 0 ? p.noDelivered : money(r.adsPerDelivered)}
+                      </span>
                     )}
+                    <span>
+                      <span className="text-muted-foreground">{p.marginPerDelivered}:</span> {money(r.marginPerDelivered)}
+                    </span>
                   </p>
-                  <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
-                      <dt className="text-xs text-muted-foreground">{p.adsPerDelivered}</dt>
-                      <dd className={cn("tabular-nums", losing && "font-semibold text-negative")}>
-                        {r.ads > 0 && r.delivered === 0 ? p.noDelivered : money(r.adsPerDelivered)}
-                      </dd>
-                    </div>
-                    <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
-                      <dt className="text-xs text-muted-foreground">{p.marginPerDelivered}</dt>
-                      <dd className="tabular-nums">{money(r.marginPerDelivered)}</dd>
-                    </div>
-                  </dl>
                 </li>
               );
             })}

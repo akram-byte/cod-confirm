@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneTabs } from "@/components/phone-tabs";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -65,6 +66,7 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
   const [offers, setOffers] = useState((product?.offers ?? []).map((o) => ({ quantity: String(o.quantity), total: String(o.total) })));
   const [photos, setPhotos] = useState<Photo[]>((product?.photos ?? []).map((x) => ({ key: x.id, id: x.id, url: `/api/photos/${x.id}`, color: x.color })));
   const [reading, setReading] = useState(false);
+  const [part, setPart] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
 
   const money = (n: number) => formatDZD(n, locale);
@@ -107,6 +109,9 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
       }).catch(() => ({ ok: false as const, error: "unknown" as const, errors: undefined }));
       if (!res.ok) {
         setErrors(res.errors ?? {});
+        // Phone: open the part that has the mistake.
+        const wrong = Object.keys(res.errors ?? {});
+        if (wrong.length > 0) setPart(wrong.every((k) => k === "options") ? 2 : wrong.every((k) => k === "offers") ? 3 : 0);
         toast.error(res.errors ? p.checkFields : t.common.error);
         return;
       }
@@ -132,7 +137,7 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
     });
   }
 
-  const section = "space-y-4 rounded-lg border bg-card p-4 sm:p-5";
+  const section = "space-y-3 rounded-lg border bg-card p-4";
   const title = "text-base font-semibold";
 
   return (
@@ -142,182 +147,243 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
         e.preventDefault();
         save();
       }}
-      className="space-y-4"
     >
-      <section className={section}>
-        <Field id="p-name" label={p.name} error={err("name")}>
-          <Input id="p-name" className="h-10" value={name} maxLength={100} autoFocus={!product} aria-invalid={!!errors.name} onChange={(e) => (setName(e.target.value), clear("name"))} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field id="p-price" label={p.price} error={err("price")}>
-            <Input id="p-price" className="h-10 rtl:text-right" inputMode="numeric" dir="ltr" value={price} aria-invalid={!!errors.price} onChange={(e) => (setPrice(digits(e.target.value)), clear("price"))} />
-          </Field>
-          <Field id="p-cost" label={p.cost} error={err("cost")}>
-            <Input id="p-cost" className="h-10 rtl:text-right" inputMode="numeric" dir="ltr" value={cost} aria-invalid={!!errors.cost} onChange={(e) => (setCost(digits(e.target.value)), clear("cost"))} />
-          </Field>
+      <PhoneTabs
+        label={p.title}
+        labels={[p.parts.info, p.parts.photos, p.parts.options, p.parts.offers]}
+        value={part}
+        onChange={setPart}
+        className="gap-3 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] md:max-lg:space-y-3"
+      >
+        <div className="space-y-3 lg:row-span-3">
+          <section className={section}>
+            <Field id="p-name" label={p.name} error={err("name")}>
+              <Input
+                id="p-name"
+                className="h-10"
+                value={name}
+                maxLength={100}
+                autoFocus={!product}
+                aria-invalid={!!errors.name}
+                onChange={(e) => (setName(e.target.value), clear("name"))}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="p-price" label={p.price} error={err("price")}>
+                <Input
+                  id="p-price"
+                  className="h-10 rtl:text-right"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={price}
+                  aria-invalid={!!errors.price}
+                  onChange={(e) => (setPrice(digits(e.target.value)), clear("price"))}
+                />
+              </Field>
+              <Field id="p-cost" label={p.cost} error={err("cost")}>
+                <Input
+                  id="p-cost"
+                  className="h-10 rtl:text-right"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={cost}
+                  aria-invalid={!!errors.cost}
+                  onChange={(e) => (setCost(digits(e.target.value)), clear("cost"))}
+                />
+              </Field>
+            </div>
+            {unit > 0 && unitCost > 0 && (
+              <p className={cn("text-[15px]", unit <= unitCost && "text-negative")}>
+                {fill(unit > unitCost ? p.marginPerPiece : p.marginNone, { amount: money(unit - unitCost) })}
+              </p>
+            )}
+            <Field id="p-description" label={p.descriptionField} optional={t.common.optional} hint={p.descriptionHint}>
+              <Textarea id="p-description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </Field>
+          </section>
+          <section className={section}>
+            <Field id="p-slug" label={p.slug} error={err("slug")} hint={p.slugHint} optional={product ? undefined : t.common.optional}>
+              <div className="flex items-center rounded-lg border border-input focus-within:ring-3 focus-within:ring-ring/50" dir="ltr">
+                <span className="ps-2.5 text-[15px] text-muted-foreground">/order/</span>
+                <input
+                  id="p-slug"
+                  value={slug}
+                  maxLength={60}
+                  onChange={(e) => (setSlug(e.target.value), clear("slug"))}
+                  className="h-10 min-w-0 flex-1 bg-transparent pe-2.5 text-[15px] outline-none"
+                  aria-invalid={!!errors.slug}
+                />
+              </div>
+            </Field>
+            <label className="flex min-h-10 items-center justify-between gap-3">
+              <span>
+                <span className="block text-[15px] font-medium">{p.onSale}</span>
+                <span className="block text-sm text-muted-foreground">{p.onSaleHint}</span>
+              </span>
+              <Switch checked={active} onCheckedChange={setActive} />
+            </label>
+          </section>
         </div>
-        {unit > 0 && unitCost > 0 && (
-          <p className={cn("text-[15px]", unit <= unitCost && "text-negative")}>{fill(unit > unitCost ? p.marginPerPiece : p.marginNone, { amount: money(unit - unitCost) })}</p>
-        )}
-        <Field id="p-description" label={p.descriptionField} optional={t.common.optional} hint={p.descriptionHint}>
-          <Textarea id="p-description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
-      </section>
-
-      <section className={section}>
-        <div>
-          <h2 className={title}>{p.photos}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{p.photosHint}</p>
-        </div>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-          {photos.map((x, i) => (
-            <li key={x.key} className="min-w-0">
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={x.url} alt={fill(p.photoN, { n: i + 1 })} className="aspect-square w-full rounded-md border bg-muted object-cover" />
+        <section className={cn(section, "lg:col-start-2")}>
+          <div>
+            <h2 className={title}>{p.photos}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{p.photosHint}</p>
+          </div>
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-4">
+            {photos.map((x, i) => (
+              <li key={x.key} className="min-w-0">
+                <div className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.url} alt={fill(p.photoN, { n: i + 1 })} className="aspect-square w-full rounded-md border bg-muted object-cover" />
+                  <button
+                    type="button"
+                    aria-label={fill(p.removePhoto, { n: i + 1 })}
+                    onClick={() => setPhotos((list) => list.filter((y) => y.key !== x.key))}
+                    className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md bg-black/65 text-white hover:bg-black/80"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                {i === 0 ? (
+                  <p className="flex h-8 items-center text-sm font-medium">{p.mainPhoto}</p>
+                ) : (
+                  <button
+                    type="button"
+                    className="h-8 text-sm text-primary hover:underline"
+                    onClick={() => setPhotos((list) => [x, ...list.filter((y) => y.key !== x.key)])}
+                  >
+                    {p.makeMain}
+                  </button>
+                )}
+                {colors.length > 0 && (
+                  <NativeSelect
+                    className="w-full"
+                    aria-label={fill(p.photoColor, { n: i + 1 })}
+                    value={colors.includes(x.color) ? x.color : ""}
+                    onChange={(e) => setPhotos((list) => list.map((y) => (y.key === x.key ? { ...y, color: e.target.value } : y)))}
+                  >
+                    <NativeSelectOption value="">{p.anyColor}</NativeSelectOption>
+                    {colors.map((c) => (
+                      <NativeSelectOption key={c} value={c}>
+                        {c}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                )}
+              </li>
+            ))}
+            {photos.length < MAX_PHOTOS && (
+              <li>
                 <button
                   type="button"
-                  aria-label={fill(p.removePhoto, { n: i + 1 })}
-                  onClick={() => setPhotos((list) => list.filter((y) => y.key !== x.key))}
-                  className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md bg-black/65 text-white hover:bg-black/80"
+                  disabled={reading}
+                  onClick={() => picker.current?.click()}
+                  className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-input text-[15px] text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  <X className="size-4" />
+                  {reading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
+                  {p.addPhotos}
                 </button>
-              </div>
-              {i === 0 ? (
-                <p className="flex h-8 items-center text-sm font-medium">{p.mainPhoto}</p>
-              ) : (
-                <button type="button" className="h-8 text-sm text-primary hover:underline" onClick={() => setPhotos((list) => [x, ...list.filter((y) => y.key !== x.key)])}>
-                  {p.makeMain}
-                </button>
-              )}
-              {colors.length > 0 && (
-                <NativeSelect
-                  className="w-full"
-                  aria-label={fill(p.photoColor, { n: i + 1 })}
-                  value={colors.includes(x.color) ? x.color : ""}
-                  onChange={(e) => setPhotos((list) => list.map((y) => (y.key === x.key ? { ...y, color: e.target.value } : y)))}
-                >
-                  <NativeSelectOption value="">{p.anyColor}</NativeSelectOption>
-                  {colors.map((c) => (
-                    <NativeSelectOption key={c} value={c}>
-                      {c}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </li>
-          ))}
-          {photos.length < MAX_PHOTOS && (
-            <li>
-              <button
-                type="button"
-                disabled={reading}
-                onClick={() => picker.current?.click()}
-                className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-input text-[15px] text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {reading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
-                {p.addPhotos}
-              </button>
-            </li>
-          )}
-        </ul>
-        <input ref={picker} type="file" accept="image/*" multiple hidden data-photos onChange={(e) => pick(e.target.files)} />
-      </section>
-
-      <section className={section}>
-        <div>
-          <h2 className={title}>{p.options}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{p.optionsHint}</p>
-        </div>
-        <ValuesField id="p-sizes" label={p.sizes} placeholder={p.sizesPlaceholder} values={sizes} onChange={setSizes}>
-          {sizes.length === 0 &&
-            SIZE_SETS.map((set) => (
-              <Suggestion key={set[0]} onClick={() => setSizes(set)}>
-                <bdi dir="ltr">
-                  {set[0]} – {set[set.length - 1]}
-                </bdi>
-              </Suggestion>
-            ))}
-        </ValuesField>
-        <ValuesField id="p-colors" label={p.colors} placeholder={p.colorsPlaceholder} values={colors} onChange={setColors} swatches>
-          {p.commonColors
-            .filter((c) => !colors.includes(c))
-            .slice(0, 8)
-            .map((c) => (
-              <Suggestion key={c} onClick={() => setColors([...colors, c])}>
-                <Swatch hex={colorHex(c)} />
-                {c}
-              </Suggestion>
-            ))}
-        </ValuesField>
-        {errors.options && <p className="text-sm text-destructive">{err("options")}</p>}
-      </section>
-
-      <section className={section}>
-        <div>
-          <h2 className={title}>{p.offers}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{p.offersHint}</p>
-        </div>
-        {offers.map((o, i) => {
-          const q = Number(o.quantity) || 0;
-          const total = Number(o.total) || 0;
-          const saved = unit * q - total;
-          const set = (patch: Partial<typeof o>) => (setOffers(offers.map((x, n) => (n === i ? { ...x, ...patch } : x))), clear("offers"));
-          return (
-            <div key={i}>
-              <div className="flex items-center gap-2 text-[15px]">
-                <Input aria-label={p.offerQuantity} className="h-10 w-14 text-center" inputMode="numeric" dir="ltr" value={o.quantity} onChange={(e) => set({ quantity: digits(e.target.value).slice(0, 2) })} />
-                <span className="shrink-0">{p.offerPieces}</span>
-                <Input aria-label={p.offerTotal} className="h-10 w-28 rtl:text-right" inputMode="numeric" dir="ltr" value={o.total} onChange={(e) => set({ total: digits(e.target.value) })} />
-                <span className="shrink-0">{p.currency}</span>
-                <Button type="button" variant="ghost" size="icon" className="ms-auto size-10 text-muted-foreground" aria-label={p.removeOffer} onClick={() => setOffers(offers.filter((_, n) => n !== i))}>
-                  <X />
-                </Button>
-              </div>
-              {q > 1 && total > 0 && unit > 0 && (
-                <p className={cn("mt-1 text-sm text-muted-foreground", saved <= 0 && "text-negative")}>
-                  {saved > 0
-                    ? fill(unitCost > 0 ? p.offerSavesMargin : p.offerSaves, { saved: money(saved), margin: money(total - unitCost * q) })
-                    : fill(p.offerTooHigh, { total: money(unit * q) })}
-                </p>
-              )}
-            </div>
-          );
-        })}
-        {errors.offers && <p className="text-sm text-destructive">{err("offers")}</p>}
-        {offers.length < 5 && (
-          <Button type="button" variant="outline" className="h-10 px-3 text-[15px]" onClick={() => setOffers([...offers, { quantity: String(Math.min(20, (Number(offers.at(-1)?.quantity) || 1) + 1)), total: "" }])}>
-            <Plus />
-            {p.addOffer}
-          </Button>
-        )}
-      </section>
-
-      <section className={section}>
-        <Field id="p-slug" label={p.slug} error={err("slug")} hint={p.slugHint} optional={product ? undefined : t.common.optional}>
-          <div className="flex items-center rounded-lg border border-input focus-within:ring-3 focus-within:ring-ring/50" dir="ltr">
-            <span className="ps-2.5 text-[15px] text-muted-foreground">/order/</span>
-            <input
-              id="p-slug"
-              value={slug}
-              maxLength={60}
-              onChange={(e) => (setSlug(e.target.value), clear("slug"))}
-              className="h-10 min-w-0 flex-1 bg-transparent pe-2.5 text-[15px] outline-none"
-              aria-invalid={!!errors.slug}
-            />
+              </li>
+            )}
+          </ul>
+          <input ref={picker} type="file" accept="image/*" multiple hidden data-photos onChange={(e) => pick(e.target.files)} />
+        </section>
+        <section className={cn(section, "lg:col-start-2")}>
+          <div>
+            <h2 className={title}>{p.options}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{p.optionsHint}</p>
           </div>
-        </Field>
-        <label className="flex min-h-10 items-center justify-between gap-3">
-          <span>
-            <span className="block text-[15px] font-medium">{p.onSale}</span>
-            <span className="block text-sm text-muted-foreground">{p.onSaleHint}</span>
-          </span>
-          <Switch checked={active} onCheckedChange={setActive} />
-        </label>
-      </section>
+          <ValuesField id="p-sizes" label={p.sizes} placeholder={p.sizesPlaceholder} values={sizes} onChange={setSizes}>
+            {sizes.length === 0 &&
+              SIZE_SETS.map((set) => (
+                <Suggestion key={set[0]} onClick={() => setSizes(set)}>
+                  <bdi dir="ltr">
+                    {set[0]} – {set[set.length - 1]}
+                  </bdi>
+                </Suggestion>
+              ))}
+          </ValuesField>
+          <ValuesField id="p-colors" label={p.colors} placeholder={p.colorsPlaceholder} values={colors} onChange={setColors} swatches>
+            {p.commonColors
+              .filter((c) => !colors.includes(c))
+              .slice(0, 8)
+              .map((c) => (
+                <Suggestion key={c} onClick={() => setColors([...colors, c])}>
+                  <Swatch hex={colorHex(c)} />
+                  {c}
+                </Suggestion>
+              ))}
+          </ValuesField>
+          {errors.options && <p className="text-sm text-destructive">{err("options")}</p>}
+        </section>
+        <section className={cn(section, "lg:col-start-2 lg:self-start")}>
+          <div>
+            <h2 className={title}>{p.offers}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{p.offersHint}</p>
+          </div>
+          {offers.map((o, i) => {
+            const q = Number(o.quantity) || 0;
+            const total = Number(o.total) || 0;
+            const saved = unit * q - total;
+            const set = (patch: Partial<typeof o>) => (setOffers(offers.map((x, n) => (n === i ? { ...x, ...patch } : x))), clear("offers"));
+            return (
+              <div key={i}>
+                <div className="flex items-center gap-2 text-[15px]">
+                  <Input
+                    aria-label={p.offerQuantity}
+                    className="h-10 w-14 text-center"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={o.quantity}
+                    onChange={(e) => set({ quantity: digits(e.target.value).slice(0, 2) })}
+                  />
+                  <span className="shrink-0">{p.offerPieces}</span>
+                  <Input
+                    aria-label={p.offerTotal}
+                    className="h-10 w-28 rtl:text-right"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={o.total}
+                    onChange={(e) => set({ total: digits(e.target.value) })}
+                  />
+                  <span className="shrink-0">{p.currency}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="ms-auto size-10 text-muted-foreground"
+                    aria-label={p.removeOffer}
+                    onClick={() => setOffers(offers.filter((_, n) => n !== i))}
+                  >
+                    <X />
+                  </Button>
+                </div>
+                {q > 1 && total > 0 && unit > 0 && (
+                  <p className={cn("mt-1 text-sm text-muted-foreground", saved <= 0 && "text-negative")}>
+                    {saved > 0
+                      ? fill(unitCost > 0 ? p.offerSavesMargin : p.offerSaves, { saved: money(saved), margin: money(total - unitCost * q) })
+                      : fill(p.offerTooHigh, { total: money(unit * q) })}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          {errors.offers && <p className="text-sm text-destructive">{err("offers")}</p>}
+          {offers.length < 5 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 px-3 text-[15px]"
+              onClick={() => setOffers([...offers, { quantity: String(Math.min(20, (Number(offers.at(-1)?.quantity) || 1) + 1)), total: "" }])}
+            >
+              <Plus />
+              {p.addOffer}
+            </Button>
+          )}
+        </section>
+      </PhoneTabs>
 
-      <div className="sticky bottom-[calc(var(--menu-height,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t bg-card px-4 py-3 sm:mx-0 sm:rounded-lg sm:border md:bottom-3">
+      <div className="sticky bottom-[calc(var(--menu-height,0px)+env(safe-area-inset-bottom))] z-10 mt-3 flex gap-2 border-t bg-background py-3 max-md:-mx-4 max-md:-mb-5 max-md:bg-card max-md:px-4 md:-bottom-5">
         <Button type="submit" disabled={saving || reading} className="h-11 min-w-36 px-4 text-[15px] max-sm:flex-1">
           {saving && <Loader2 className="animate-spin" />}
           {saving ? t.common.saving : t.common.save}
@@ -391,7 +457,12 @@ function ValuesField({
           <span key={v} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-secondary ps-2.5 text-[15px]">
             {swatches && <Swatch hex={colorHex(v)} />}
             <bdi>{v}</bdi>
-            <button type="button" aria-label={fill(t.products.removeValue, { name: v })} onClick={() => onChange(values.filter((x) => x !== v))} className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground">
+            <button
+              type="button"
+              aria-label={fill(t.products.removeValue, { name: v })}
+              onClick={() => onChange(values.filter((x) => x !== v))}
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+            >
               <X className="size-3.5" />
             </button>
           </span>

@@ -85,9 +85,13 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
 - Customer data stays private to this one seller. Never share data between clients (Algerian personal data law 18-07).
 
 ## UI layout
-- Menu: three places (Orders, Products, Profit) and Settings. One line on top on a computer, a bottom bar on a phone.
-- Home is the order screen: four stages (to call, to send, on the road, to collect), the list, and the open order
-  with one main button for its next step. An action moves on at once and saves in the background; if it fails, the
-  order comes back with a message. Undo where it is safe (not after a parcel was created at the courier).
-- Tables with search, filters, status badges and quick actions.
-- Light and dark mode. Fully usable on mobile (an open order takes the whole screen).
+- White and blue company dashboard: white page, navy text, one blue for the main action. Design rules are in `DESIGN.md`.
+- One page, one scroll: lists show their first lines with "Show all"; no list scrolls inside its own box.
+- Computer: a side menu (right in Arabic) in groups (home and to do, shop, money), a top line with order search and "New order".
+- Phone: an app. Five places in the bottom bar (Home, To do, Orders, Products, Menu); the Menu sheet holds the rest.
+- Home: the four stages (to call, to send, on the road, to collect), each with its count, amount and next action,
+  then the results of the period (orders per day, profit, sales, rates).
+- To do (`/todo`): one table per stage with the buttons in the line. An order opens in a side panel on a computer and
+  takes the whole screen on a phone (swipe for the next one). An action moves on at once and saves in the background;
+  if it fails, the order comes back with a message. Undo where it is safe (not after a parcel was created at the courier).
+- Light by default, dark mode in the account menu.

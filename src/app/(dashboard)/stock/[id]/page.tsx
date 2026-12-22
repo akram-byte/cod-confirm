@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ShowMoreList } from "@/components/show-more";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -54,20 +55,57 @@ export default async function StockProductPage({ params }: PageProps<"/stock/[id
   const perDay = (await dailySales([p])).get(id) ?? 0;
   const left = cells.reduce((n, c) => n + (c.active ? Math.max(0, c.left) : 0), 0);
   const order = Math.ceil(perDay * PLAN_DAYS - left);
-  const pace =
-    perDay === 0
-      ? s.noSales
-      : perDay >= 1
-        ? fill(s.paceDay, { count: Math.round(perDay) })
-        : fill(s.paceWeek, { count: Math.max(1, Math.round(perDay * 7)) });
+  const pace = perDay === 0 ? s.noSales : perDay >= 1 ? fill(s.paceDay, { count: Math.round(perDay) }) : fill(s.paceWeek, { count: Math.max(1, Math.round(perDay * 7)) });
+
+  const history = moves.length > 0 && (
+    <section>
+      <h2 className="mb-2 shrink-0 text-base font-semibold max-md:sr-only">{s.history}</h2>
+      <ShowMoreList first={10} className="text-[15px]">
+        {moves.map((m) => (
+          <li key={m.id} className="flex items-baseline gap-3 px-4 py-2.5">
+            <span className={cn("w-12 shrink-0 font-semibold tabular-nums", m.delta > 0 ? "text-positive" : "text-foreground")} dir="ltr">
+              {m.delta > 0 ? "+" : "−"}
+              {Math.abs(m.delta)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span>{s.reasons[m.reason]}</span>
+              {m.order && (
+                <>
+                  {" "}
+                  <Link href={`/orders/${m.order.id}`} className="text-primary tabular-nums hover:underline">
+                    <bdi>#{m.order.number}</bdi>
+                  </Link>
+                </>
+              )}
+              {variantText(m.variant) && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  <bdi className="inline-block">({variantText(m.variant)})</bdi>
+                </span>
+              )}
+              {m.note && (
+                <span className="block text-sm text-muted-foreground">
+                  <bdi>{m.note}</bdi>
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 text-end text-sm text-muted-foreground tabular-nums">
+              <span className="block">{formatDateTime(m.createdAt, locale)}</span>
+              <span className="block">{fill(s.after, { count: m.stockAfter })}</span>
+            </span>
+          </li>
+        ))}
+      </ShowMoreList>
+    </section>
+  );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="md:flex md:flex-1 md:flex-col">
       <BackLink href="/stock" label={s.title} />
-      <div className="mb-5 flex items-center gap-3">
+      <div className="mb-3 flex shrink-0 items-center gap-3">
         <ProductPhoto id={p.photos[0]?.id} />
         <div className="min-w-0">
-          <h1 className="text-2xl leading-8 font-semibold tracking-tight">
+          <h1 className="text-[22px] leading-7 font-semibold tracking-tight">
             <bdi>{p.name}</bdi>
           </h1>
           <Link href={`/products/${p.id}`} className="text-[15px] text-primary underline-offset-4 hover:underline">
@@ -77,53 +115,12 @@ export default async function StockProductPage({ params }: PageProps<"/stock/[id
       </div>
 
       <StockDetail
+        history={history || null}
         product={{ id: p.id, name: p.name, cost: p.cost, tracked: p.trackStock, cells }}
         lowStockAt={p.lowStockAt}
         stopWhenOut={p.stopWhenOut}
         advice={p.trackStock ? [pace, perDay > 0 && order > 0 ? fill(s.toOrder, { days: PLAN_DAYS, count: order }) : ""].filter(Boolean).join(" ") : ""}
       />
-
-      {moves.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-base font-semibold">{s.history}</h2>
-          <ul className="rounded-lg border bg-card text-[15px]">
-            {moves.map((m) => (
-              <li key={m.id} className="flex items-baseline gap-3 border-b px-4 py-2.5 last:border-b-0">
-                <span className={cn("w-12 shrink-0 font-semibold tabular-nums", m.delta > 0 ? "text-positive" : "text-foreground")} dir="ltr">
-                  {m.delta > 0 ? "+" : "−"}
-                  {Math.abs(m.delta)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span>{s.reasons[m.reason]}</span>
-                  {m.order && (
-                    <>
-                      {" "}
-                      <Link href={`/orders/${m.order.id}`} className="text-primary tabular-nums hover:underline">
-                        <bdi>#{m.order.number}</bdi>
-                      </Link>
-                    </>
-                  )}
-                  {variantText(m.variant) && (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      <bdi className="inline-block">({variantText(m.variant)})</bdi>
-                    </span>
-                  )}
-                  {m.note && (
-                    <span className="block text-sm text-muted-foreground">
-                      <bdi>{m.note}</bdi>
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 text-end text-sm text-muted-foreground tabular-nums">
-                  <span className="block">{formatDateTime(m.createdAt, locale)}</span>
-                  <span className="block">{fill(s.after, { count: m.stockAfter })}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

@@ -59,61 +59,61 @@
 }
 
 :root {
-  /* Accent ladder on an open plane. One hue, Algeria's green: the colour of a confirmed
-     order and of cash in hand. At full strength it sits only on small marks (the primary
-     button, the delivered series, the active nav icon); its pale tints do the area work
-     (active nav row, tracks, badges). The ground leans one step toward the palest tint,
-     so page and tints read as one family. Cards are white with a 1px edge, never a shadow. */
-  --frame: #f5f8f6;
-  --background: #f5f8f6;
-  --foreground: #0f1a15;
+  /* A company tool in white and blue: white ground, navy ink, one blue. The blue marks what can be
+     clicked, what is chosen, and the main data series, nothing else. Green and red only say good
+     and bad. Cards are white with a cool 1px edge and a barely visible lift. */
+  --frame: #ffffff;
+  --background: #ffffff;
+  --foreground: #14233b;
   --card: #ffffff;
-  --card-foreground: #0f1a15;
+  --card-foreground: #14233b;
   --popover: #ffffff;
-  --popover-foreground: #0f1a15;
-  --primary: #0b7a53;
+  --popover-foreground: #14233b;
+  --primary: #1a56e8;
   --primary-foreground: #ffffff;
-  --secondary: #e8eeea;
-  --secondary-foreground: #0f1a15;
-  --muted: #f0f4f1;
-  --muted-foreground: #55625b;
-  --accent: #edf2ee;
-  --accent-foreground: #0f1a15;
-  --destructive: #c4242a;
-  --border: #e1e8e3;
-  --rule: #ecf1ed;
-  --input: #cbd6cf;
-  --ring: #0b7a53;
+  --secondary: #edf1f7;
+  --secondary-foreground: #14233b;
+  --muted: #f5f7fb;
+  --muted-foreground: #54647c;
+  --accent: #eef2f9;
+  --accent-foreground: #14233b;
+  --destructive: #c62338;
+  --border: #dfe5ee;
+  --rule: #e9edf4;
+  --input: #c6d0de;
+  --ring: #1a56e8;
 
-  --data: #0b7a53;
-  --hue-soft: #e8f5ee;
-  --hue-track: #cde8da;
-  --hue-mid: #6db596;
-  --hue-ink: #0a4a34;
-  --positive: #0b7a53;
-  --negative: #c4242a;
-  --pill-positive-bg: #dff3e8; --pill-positive-ink: #0a4a34;
-  --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fff4d6; --pill-warning-ink: #7a3a06;
-  --pill-info-bg: #e6eef9;    --pill-info-ink: #173f73;
-  --pill-neutral-bg: #edf1ee; --pill-neutral-ink: #37423c;
+  --data: #1a56e8;
+  --hue-soft: #eaf0ff;
+  --hue-track: #d3e0ff;
+  --hue-mid: #7ea4f8;
+  --hue-ink: #103a9e;
+  --positive: #0c7a4b;
+  --negative: #c62338;
+  --pill-positive-bg: #dcf5e7; --pill-positive-ink: #0a5535;
+  --pill-negative-bg: #ffe9ec; --pill-negative-ink: #8f1528;
+  --pill-warning-bg: #fff1d1; --pill-warning-ink: #774106;
+  --pill-info-bg: #e2f1fb;    --pill-info-ink: #0b4a73;
+  --pill-neutral-bg: #edf1f6; --pill-neutral-ink: #3b495e;
 
-  --chart-1: #0b7a53;
-  --chart-2: #6db596;
-  --chart-3: #0b7a53;
-  --chart-4: #cde8da;
-  --chart-5: #55625b;
-  --grid: #e6ece8;
+  --chart-1: #1a56e8;
+  --chart-2: #7ea4f8;
+  --chart-3: #1a56e8;
+  --chart-4: #d3e0ff;
+  --chart-5: #54647c;
+  --grid: #e9edf4;
+  --lift: 0 1px 2px rgb(20 35 59 / 0.05);
+  --lift-panel: 0 0 40px rgb(20 35 59 / 0.18);
 
-  --radius: 0.375rem; /* controls 6px, cards ~8px */
-  --sidebar: var(--frame);
-  --sidebar-foreground: #0f1a15;
-  --sidebar-primary: #0b7a53;
+  --radius: 0.5rem;
+  --sidebar: #f5f7fb;
+  --sidebar-foreground: #14233b;
+  --sidebar-primary: #1a56e8;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f5ee;
-  --sidebar-accent-foreground: #0a4a34;
-  --sidebar-border: #e1e8e3;
-  --sidebar-ring: #0b7a53;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1a56e8;
+  --sidebar-border: #dfe5ee;
+  --sidebar-ring: #1a56e8;
 
   /* Motion: short and quiet; feedback, never a show. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -122,56 +122,58 @@
 }
 
 .dark {
-  /* True neutral dark with the same ladder: elevation by lightness, the hue on data. */
-  --frame: #0b0d0c;
-  --background: #0b0d0c;
-  --foreground: #f1f5f3;
-  --card: #141716;
-  --card-foreground: #f1f5f3;
-  --popover: #1b1f1d;
-  --popover-foreground: #f1f5f3;
-  --primary: #2fbf85;
-  --primary-foreground: #04130c;
-  --secondary: #232826;
-  --secondary-foreground: #f1f5f3;
-  --muted: #1b1f1d;
-  --muted-foreground: #a4aea9;
-  --accent: #232826;
-  --accent-foreground: #f1f5f3;
-  --destructive: #ff6b6b;
-  --border: #262c29;
-  --rule: #1e2321;
-  --input: #38423d;
-  --ring: #2fbf85;
+  /* Navy at night: same blue, one step lighter so it reads on dark. */
+  --frame: #0c1524;
+  --background: #0c1524;
+  --foreground: #eef3fb;
+  --card: #121e32;
+  --card-foreground: #eef3fb;
+  --popover: #182740;
+  --popover-foreground: #eef3fb;
+  --primary: #7aa2ff;
+  --primary-foreground: #0a1530;
+  --secondary: #1b2a43;
+  --secondary-foreground: #eef3fb;
+  --muted: #17243a;
+  --muted-foreground: #a3b2c9;
+  --accent: #1d2d48;
+  --accent-foreground: #eef3fb;
+  --destructive: #ff7b88;
+  --border: #25354f;
+  --rule: #1e2d46;
+  --input: #3a4d6c;
+  --ring: #7aa2ff;
 
-  --data: #2fbf85;
-  --hue-soft: #10261c;
-  --hue-track: #1b3e2e;
-  --hue-mid: #23805b;
-  --hue-ink: #8fe3bd;
-  --positive: #2fbf85;
-  --negative: #ff6b6b;
-  --pill-positive-bg: #10261c; --pill-positive-ink: #6fd9a8;
-  --pill-negative-bg: #321a1d; --pill-negative-ink: #ff8a8a;
-  --pill-warning-bg: #2e2410;  --pill-warning-ink: #f5b95a;
-  --pill-info-bg: #142540;     --pill-info-ink: #8ab9ff;
-  --pill-neutral-bg: #232826;  --pill-neutral-ink: #c4ccc7;
+  --data: #7aa2ff;
+  --hue-soft: #182b54;
+  --hue-track: #223b72;
+  --hue-mid: #4a72d6;
+  --hue-ink: #bcd0ff;
+  --positive: #4ccf92;
+  --negative: #ff7b88;
+  --pill-positive-bg: #10332a; --pill-positive-ink: #7fe0b2;
+  --pill-negative-bg: #3d1c2a; --pill-negative-ink: #ffa3ad;
+  --pill-warning-bg: #37290f;  --pill-warning-ink: #f7c56f;
+  --pill-info-bg: #12324a;     --pill-info-ink: #97d2f7;
+  --pill-neutral-bg: #1f2e47;  --pill-neutral-ink: #c5d0e1;
 
-  --chart-1: #2fbf85;
-  --chart-2: #23805b;
-  --chart-3: #2fbf85;
-  --chart-4: #1b3e2e;
-  --chart-5: #a4aea9;
-  --grid: #232826;
+  --chart-1: #7aa2ff;
+  --chart-2: #4a72d6;
+  --chart-3: #7aa2ff;
+  --chart-4: #223b72;
+  --chart-5: #a3b2c9;
+  --grid: #1e2d46;
+  --lift: none;
+  --lift-panel: 0 0 40px rgb(0 0 0 / 0.5);
 
-  --sidebar: var(--frame);
-  --sidebar-foreground: #f1f5f3;
-  --sidebar-primary: #2fbf85;
-  --sidebar-primary-foreground: #04130c;
-  --sidebar-accent: #10261c;
-  --sidebar-accent-foreground: #8fe3bd;
-  --sidebar-border: #1e2321;
-  --sidebar-ring: #2fbf85;
+  --sidebar: #0a1220;
+  --sidebar-foreground: #eef3fb;
+  --sidebar-primary: #7aa2ff;
+  --sidebar-primary-foreground: #0a1530;
+  --sidebar-accent: #182b54;
+  --sidebar-accent-foreground: #bcd0ff;
+  --sidebar-border: #1e2d46;
+  --sidebar-ring: #7aa2ff;
 }
 
 @layer base {
@@ -190,6 +192,10 @@
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
   }
+  ::selection {
+    background: var(--hue-track);
+    color: var(--hue-ink);
+  }
   /* Every number lines up digit for digit. */
   .tabular-nums, table, [data-num] {
     font-variant-numeric: tabular-nums;
@@ -202,6 +208,16 @@
 }
 .screen-in {
   animation: screen-in var(--dur) var(--ease-out) backwards;
+}
+
+/* The order sheet: it comes in from the edge of the window. */
+@keyframes sheet-in {
+  from { transform: translateX(calc(var(--dir, 1) * 32px)); opacity: 0; }
+}
+@media (width >= 48rem) {
+  .sheet-in {
+    animation: sheet-in 220ms var(--ease-out) backwards;
+  }
 }
 
 /* A row leaving after an action (confirmed, shipped…): it fades and folds away. */
@@ -227,9 +243,16 @@
   }
 }
 
-/* Phone: an open order takes the whole screen. */
+/* Phone: an open order takes the whole screen, like a page of its own. */
 @media (width < 48rem) {
-  main:has([data-board][data-open]) [data-list-only] {
+  body:has([data-board][data-open]) :is([data-list-only], [data-phone-chrome]) {
     display: none;
+  }
+  [data-shell]:has([data-board][data-open]) {
+    --menu-height: 0px;
+    background: var(--card);
+  }
+  [data-shell]:has([data-board][data-open]) main {
+    padding: 0;
   }
 }

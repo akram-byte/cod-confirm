@@ -1,40 +1,41 @@
-import { Boxes, ChartNoAxesColumn, Package, ReceiptText, Settings, type LucideIcon } from "lucide-react";
+import { Boxes, ChartNoAxesColumn, House, Package, PhoneCall, ReceiptText, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 
-export type GroupKey = "orders" | "products" | "stock" | "profit" | "settings";
-export type TabKey = "today" | "allOrders" | "customers" | "products" | "stock" | "stats" | "cash" | "settings";
+export type PageKey = "home" | "today" | "allOrders" | "customers" | "products" | "stock" | "stats" | "cash" | "settings";
+export type NavItem = { key: PageKey; href: string; icon: LucideIcon };
 
-/** Four places and the settings. Pages that belong together are tabs inside one place. */
-export const NAV: { key: GroupKey; href: string; icon: LucideIcon; tabs: { key: TabKey; href: string }[] }[] = [
+/** The daily work first, then the shop, then the money. */
+export const NAV: { label: "shop" | "money" | null; items: NavItem[] }[] = [
   {
-    key: "orders",
-    href: "/",
-    icon: ReceiptText,
-    tabs: [
-      { key: "today", href: "/" },
-      { key: "allOrders", href: "/orders" },
-      { key: "customers", href: "/customers" },
+    label: null,
+    items: [
+      { key: "home", href: "/", icon: House },
+      { key: "today", href: "/todo", icon: PhoneCall },
     ],
   },
-  { key: "products", href: "/products", icon: Package, tabs: [{ key: "products", href: "/products" }] },
-  { key: "stock", href: "/stock", icon: Boxes, tabs: [{ key: "stock", href: "/stock" }] },
   {
-    key: "profit",
-    href: "/stats",
-    icon: ChartNoAxesColumn,
-    tabs: [
-      { key: "stats", href: "/stats" },
-      { key: "cash", href: "/cash" },
+    label: "shop",
+    items: [
+      { key: "allOrders", href: "/orders", icon: ReceiptText },
+      { key: "customers", href: "/customers", icon: Users },
+      { key: "products", href: "/products", icon: Package },
+      { key: "stock", href: "/stock", icon: Boxes },
     ],
   },
-  { key: "settings", href: "/settings", icon: Settings, tabs: [{ key: "settings", href: "/settings" }] },
+  {
+    label: "money",
+    items: [
+      { key: "stats", href: "/stats", icon: ChartNoAxesColumn },
+      { key: "cash", href: "/cash", icon: Wallet },
+    ],
+  },
 ];
+export const SETTINGS: NavItem = { key: "settings", href: "/settings", icon: Settings };
+export const PAGES: NavItem[] = [...NAV.flatMap((g) => g.items), SETTINGS];
 
-const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
+/** In thumb reach on a phone; the other pages are behind "Menu". */
+export const PHONE_KEYS: PageKey[] = ["home", "today", "allOrders", "products"];
 
-/** The menu place and the tab a page belongs to. */
-export function tabFor(pathname: string): { group: GroupKey; tab: TabKey } {
-  for (const g of NAV) {
-    for (const t of g.tabs) if (t.href !== "/" && under(pathname, t.href)) return { group: g.key, tab: t.key };
-  }
-  return { group: "orders", tab: "today" };
+/** The menu entry a page belongs to. */
+export function pageFor(pathname: string): NavItem {
+  return PAGES.find((p) => p.href !== "/" && (pathname === p.href || pathname.startsWith(p.href + "/"))) ?? PAGES[0];
 }

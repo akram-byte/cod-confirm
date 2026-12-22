@@ -24,9 +24,9 @@ export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/
   const { products, fees, wilayas } = await editorData(locale, item?.productId ?? undefined);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <BackLink href={`/orders/${order.id}`} label={t.common.back} />
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{fill(t.orders.editor.editTitle, { number: `#${order.number}` })}</h1>
+      <h1 className="mb-3 text-[22px] leading-7 font-semibold tracking-tight">{fill(t.orders.editor.editTitle, { number: `#${order.number}` })}</h1>
       <OrderEditor
         orderId={order.id}
         cancelHref={`/orders/${order.id}`}

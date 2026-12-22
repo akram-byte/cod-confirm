@@ -13,9 +13,9 @@ export default async function NewProductPage() {
   await requireOwner();
   const t = await getDictionary();
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-5xl">
       <BackLink href="/products" label={t.products.title} />
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t.products.addTitle}</h1>
+      <h1 className="mb-3 truncate text-[22px] leading-7 font-semibold tracking-tight">{t.products.addTitle}</h1>
       <ProductEditor product={null} />
     </div>
   );

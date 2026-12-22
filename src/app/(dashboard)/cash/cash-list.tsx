@@ -24,6 +24,9 @@ import { formatDZD } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { removePayout, savePayout } from "./actions";
 
+/** Lines shown at first. */
+const FIRST_ROWS = 12;
+
 export type UnpaidRow = {
   id: string;
   number: number;
@@ -40,6 +43,7 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
   const money = (n: number) => formatDZD(n, locale);
   const allSelected = selected.size === rows.length;
   const picked = rows.filter((r) => selected.has(r.id));
@@ -55,8 +59,8 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
   }
 
   return (
-    <>
-      <div className="sticky top-12 z-[5] -mx-1 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-background px-1 py-2 md:top-14">
+    <section className="rounded-lg border bg-card">
+      <div className="sticky top-13 z-[5] md:top-14 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-t-lg border-b bg-card px-4 py-2.5">
         <label className="flex items-center gap-2.5 text-[15px]">
           <input
             type="checkbox"
@@ -76,12 +80,12 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
           {t.cash.record}
         </Button>
       </div>
-      <p className="mb-3 text-[15px] text-muted-foreground">{t.cash.howTo}</p>
+      {selected.size === 0 && <p className="shrink-0 border-b px-4 py-2 text-sm text-muted-foreground">{t.cash.howTo}</p>}
 
-      <ul className="divide-y rounded-lg border bg-card text-[15px]">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <label className={cn("flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted/50", selected.has(r.id) && "bg-muted/60")}>
+      <ul className="text-[15px]">
+        {rows.map((r, i) => (
+          <li key={r.id} className={cn("border-b", i >= FIRST_ROWS && !all && "hidden")}>
+            <label className={cn("flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-muted/50", selected.has(r.id) && "bg-muted/60")}>
               <input type="checkbox" className="size-[18px] shrink-0 accent-primary" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`#${r.number}`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate">
@@ -91,7 +95,7 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
                   <span className="text-muted-foreground">#{r.number}</span>
                 </p>
                 <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-                  <span className={cn(r.returned && "text-negative")}>{r.returned ? t.status.RETURNED : t.status.DELIVERED}</span>
+                  <span className={cn(r.returned ? "text-negative" : "max-md:hidden")}>{r.returned ? t.status.RETURNED : t.status.DELIVERED}</span>
                   <span className={cn(r.late && "font-medium text-negative")}>{fill(t.rescue.ago, { time: r.ago })}</span>
                   {r.tracking && (
                     <span dir="ltr">
@@ -112,6 +116,11 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
           </li>
         ))}
       </ul>
+      {rows.length > FIRST_ROWS && !all && (
+        <button type="button" onClick={() => setAll(true)} className="h-12 w-full text-[15px] font-medium text-primary outline-none hover:bg-muted focus-visible:bg-muted">
+          {fill(t.common.showAll, { count: rows.length })}
+        </button>
+      )}
 
       <PayoutDialog
         key={open ? [...selected].join() : "closed"}
@@ -122,7 +131,7 @@ export function UnpaidList({ rows, today }: { rows: UnpaidRow[]; today: string }
         today={today}
         onSaved={() => setSelected(new Set())}
       />
-    </>
+    </section>
   );
 }
 

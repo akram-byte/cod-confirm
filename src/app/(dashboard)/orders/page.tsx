@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, ShoppingBag } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Copy, ShoppingBag } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/empty-state";
 import { PageIntro } from "@/components/page-intro";
+import { Pager } from "@/components/pager";
 import { StatusBadge } from "@/components/status-badge";
 import { RiskBadge } from "@/components/risk-badge";
 import { risksFor } from "@/lib/customers";
@@ -19,7 +18,7 @@ import { fill } from "@/i18n/config";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { OrderFilters } from "./filters";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
@@ -98,14 +97,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   });
 
   return (
-    <>
-      <PageIntro title={t.pages.orders.title} description={t.pages.orders.description} />
-
-      <OrderFilters
-        statuses={ORDER_STATUSES.map((s) => ({ value: s, label: t.status[s] }))}
-        products={products}
-        wilayas={WILAYAS.map((w) => ({ code: w.code, label: wilayaLabel(w, locale) }))}
-      />
+    <div>
+      <PageIntro title={t.nav.allOrders}>
+        <OrderFilters
+          statuses={ORDER_STATUSES.map((s) => ({ value: s, label: t.status[s] }))}
+          products={products}
+          wilayas={WILAYAS.map((w) => ({ code: w.code, label: wilayaLabel(w, locale) }))}
+        />
+      </PageIntro>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -114,101 +113,75 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
           description={filtered ? t.orders.emptyFiltered : t.orders.emptyText}
         />
       ) : (
-        <>
-          <p className="mb-2 text-sm text-muted-foreground">{fill(t.orders.count, { count: total })}</p>
-
-          {/* Mobile: cards */}
-          <ul className="space-y-2 md:hidden">
+        <div className="rounded-lg border bg-card">
+          {/* Phone: two lines an order. */}
+          <ul className="md:hidden">
             {rows.map((o) => (
-              <li key={o.id}>
-                <Link href={`/orders/${o.id}`} className="block rounded-xl border bg-card p-3 active:bg-muted/50">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">
-                      <bdi>#{o.number}</bdi> · <bdi>{o.customerName}</bdi>
+              <li key={o.id} className="border-b last:border-b-0">
+                <Link href={`/orders/${o.id}`} className="block px-3.5 py-2 active:bg-muted">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <bdi className="truncate text-base font-semibold">{o.customerName}</bdi>
+                    <span className="shrink-0 text-[15px] font-medium tabular-nums">{formatDZD(o.total, locale)}</span>
+                  </span>
+                  <span className="mt-0.5 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                    <span className="truncate">
+                      <bdi className="tabular-nums">#{o.number}</bdi> <bdi>{o.productText}</bdi>
                     </span>
                     <StatusBadge status={o.status} label={t.status[o.status]} />
-                  </div>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">{o.productText}</p>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate text-muted-foreground">{o.wilaya}</span>
-                    <span className="font-medium tabular-nums">{formatDZD(o.total, locale)}</span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-2">
-                      <span dir="ltr">{o.phone}</span>
-                      <RiskBadge risk={o.risk} labels={t.risk} />
-                    </span>
-                    <span className="flex items-center gap-2">
-                      {o.duplicate && <DuplicateTag label={t.orders.duplicate} hint={t.orders.duplicateHint} />}
-                      {formatDateTime(o.createdAt, locale)}
-                    </span>
-                  </div>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
 
-          {/* Desktop: table */}
-          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+          {/* Computer: the table scrolls, its head and the page numbers stay. */}
+          <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t.orders.columns.number}</TableHead>
-                  <TableHead>{t.orders.columns.date}</TableHead>
+                  <TableHead className="ps-4">{t.orders.columns.number}</TableHead>
                   <TableHead>{t.orders.columns.customer}</TableHead>
-                  <TableHead>{t.orders.columns.wilaya}</TableHead>
                   <TableHead>{t.orders.columns.product}</TableHead>
-                  <TableHead className="text-end">{t.orders.columns.total}</TableHead>
+                  <TableHead>{t.orders.columns.wilaya}</TableHead>
+                  <TableHead>{t.orders.columns.date}</TableHead>
                   <TableHead>{t.orders.columns.status}</TableHead>
+                  <TableHead className="pe-4 text-end">{t.orders.columns.total}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((o) => (
                   <TableRow key={o.id} className="relative">
-                    <TableCell className="font-medium">
+                    <TableCell className="ps-4 font-medium">
                       <Link href={`/orders/${o.id}`} className="after:absolute after:inset-0 hover:underline">
                         #{o.number}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">{formatDateTime(o.createdAt, locale)}</TableCell>
                     <TableCell>
                       <div className="font-medium">{o.customerName}</div>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                         <span dir="ltr">{o.phone}</span>
                         <RiskBadge risk={o.risk} labels={t.risk} />
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-40 truncate">{o.wilaya}</TableCell>
                     <TableCell className="max-w-56 truncate">{o.productText}</TableCell>
-                    <TableCell className="text-end font-medium tabular-nums">{formatDZD(o.total, locale)}</TableCell>
+                    <TableCell className="max-w-40 truncate">{o.wilaya}</TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">{formatDateTime(o.createdAt, locale)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <StatusBadge status={o.status} label={t.status[o.status]} />
                         {o.duplicate && <DuplicateTag label={t.orders.duplicate} hint={t.orders.duplicateHint} />}
                       </div>
                     </TableCell>
+                    <TableCell className="pe-4 text-end font-medium tabular-nums">{formatDZD(o.total, locale)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-
-          {pages > 1 && (
-            <nav className="mt-4 flex items-center justify-between gap-2 text-sm">
-              <PageLink href={page > 1 ? pageHref(page - 1) : null}>
-                <ChevronRight className="size-4 ltr:rotate-180" />
-                {t.common.previous}
-              </PageLink>
-              <span className="text-muted-foreground">{fill(t.common.pageOf, { page, pages })}</span>
-              <PageLink href={page < pages ? pageHref(page + 1) : null}>
-                {t.common.next}
-                <ChevronLeft className="size-4 ltr:rotate-180" />
-              </PageLink>
-            </nav>
-          )}
-        </>
+          <Pager page={page} pages={pages} count={fill(t.orders.count, { count: total })} href={pageHref} t={t} />
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -221,15 +194,5 @@ function DuplicateTag({ label, hint }: { label: string; hint: string }) {
       <Copy className="size-3" />
       {label}
     </span>
-  );
-}
-
-function PageLink({ href, children }: { href: string | null; children: React.ReactNode }) {
-  const cls = buttonVariants({ variant: "outline", size: "sm" });
-  if (!href) return <span className={cn(cls, "pointer-events-none opacity-50")}>{children}</span>;
-  return (
-    <Link href={href} className={cls}>
-      {children}
-    </Link>
   );
 }

@@ -23,13 +23,13 @@ export default async function NewOrderPage({ searchParams }: PageProps<"/orders/
   const { products, fees, wilayas } = await editorData(locale);
   const fromDraft = draft && products.some((p) => p.id === draft.productId) ? draft : null;
   // The caller login has no order list: it goes back to its call list.
-  const back = role === "caller" ? "/confirmation" : "/";
+  const back = role === "caller" ? "/confirmation" : "/todo";
   const draftFee = fromDraft?.wilayaCode ? (fees[fromDraft.wilayaCode]?.home ?? 0) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <BackLink href={back} label={t.common.back} />
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t.orders.editor.newTitle}</h1>
+      <h1 className="mb-3 text-[22px] leading-7 font-semibold tracking-tight max-md:sr-only">{t.orders.editor.newTitle}</h1>
       <OrderEditor
         orderId={null}
         cancelHref={back}

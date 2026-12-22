@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TopBar } from "@/components/top-bar";
+import { SideBar } from "@/components/side-bar";
 import { AccessBanner } from "@/components/access-banner";
-import { SectionTabs } from "@/components/section-tabs";
 import { BottomBar } from "@/components/bottom-bar";
 import { requireStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -21,18 +21,21 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
   ]);
   // Owner-only pages are kept from the caller login by src/proxy.ts and requireOwner() in their actions.
   const caller = role === "caller";
+  const storeName = settings?.storeName ?? "";
 
   return (
-    <div className={cn("min-h-svh bg-background", !caller && "[--menu-height:4rem]")}>
-      <TopBar storeName={settings?.storeName ?? ""} toCall={toCall} caller={caller} />
-      {/* The order screen ([data-board]) fills the window on a computer: its two sides scroll on their own. */}
-      <main className="mx-auto w-full max-w-[1320px] px-4 pt-3 pb-24 md:px-8 md:pt-4 md:pb-12 md:has-data-board:flex md:has-data-board:h-[calc(100dvh-3.5rem)] md:has-data-board:min-h-[560px] md:has-data-board:flex-col md:has-data-board:pb-5">
-        <AccessBanner />
-        <SectionTabs caller={caller} />
-        {children}
-      </main>
+    // The page is the only thing that scrolls; the menu and the top line stay.
+    <div data-shell className={cn("min-h-svh bg-background md:flex", !caller && "max-md:[--menu-height:4rem]")}>
+      {!caller && <SideBar storeName={storeName} toCall={toCall} />}
+      <div className="md:min-w-0 md:flex-1">
+        <TopBar storeName={storeName} caller={caller} />
+        <main className="px-4 pt-3 pb-[calc(var(--menu-height,0px)+env(safe-area-inset-bottom)+1.25rem)] md:px-6 md:pt-6 md:pb-10 xl:px-8">
+          <AccessBanner />
+          {children}
+        </main>
+      </div>
       {/* The caller has a single screen: no menu. */}
-      {!caller && <BottomBar toCall={toCall} />}
+      {!caller && <BottomBar storeName={storeName} toCall={toCall} />}
     </div>
   );
 }

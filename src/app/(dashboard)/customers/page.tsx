@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Segmented } from "@/components/segmented";
-import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Search, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/empty-state";
 import { PageIntro } from "@/components/page-intro";
+import { Pager } from "@/components/pager";
 import { RiskBadge } from "@/components/risk-badge";
 import { db } from "@/lib/db";
 import { RISK_CANCELS, RISK_RETURNS, riskOf, statsFor } from "@/lib/customers";
@@ -16,7 +16,7 @@ import { getDictionary, getLocale } from "@/i18n/server";
 import { fill } from "@/i18n/config";
 import type { Prisma } from "@/generated/prisma/client";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 20;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
@@ -101,21 +101,19 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   ];
 
   return (
-    <>
-      <PageIntro title={t.pages.customers.title} description={t.pages.customers.description} />
-
-      <div className="mb-4 space-y-3">
-        <form action="/customers" className="relative">
+    <div>
+      <PageIntro title={t.pages.customers.title}>
+        <form action="/customers" className="relative w-full md:w-64">
           {filter && <input type="hidden" name="filter" value={filter} />}
-          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" type="search" defaultValue={q} placeholder={t.customers.searchPlaceholder} className="h-10 ps-9" aria-label={t.common.search} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input name="q" type="search" enterKeyHint="search" defaultValue={q} placeholder={t.customers.searchPlaceholder} className="h-11 ps-9 md:h-10" aria-label={t.common.search} />
         </form>
         <Segmented
           label={t.pages.customers.title}
           value={filter || "all"}
           items={tabs.map((tab) => ({ key: tab.key || "all", label: tab.label, href: href({ filter: tab.key, page: "" }) }))}
         />
-      </div>
+      </PageIntro>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -124,100 +122,72 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           description={q || filter ? t.customers.emptyFiltered : t.customers.emptyText}
         />
       ) : (
-        <>
-          <p className="mb-2 text-sm text-muted-foreground">{fill(t.customers.count, { count: total })}</p>
-
-          <ul className="space-y-2 md:hidden">
+        <div className="rounded-lg border bg-card">
+          <ul className="md:hidden">
             {rows.map((c) => (
-              <li key={c.id}>
-                <Link href={`/customers/${c.id}`} className="block rounded-xl border bg-card p-3 active:bg-muted/50">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{c.name}</span>
+              <li key={c.id} className="border-b last:border-b-0">
+                <Link href={`/customers/${c.id}`} className="block px-3.5 py-2 active:bg-muted">
+                  <span className="flex items-center justify-between gap-2">
+                    <bdi className="truncate text-base font-semibold">{c.name}</bdi>
                     <RiskBadge risk={c.risk} labels={t.risk} />
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                  </span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     <span dir="ltr">{c.phone}</span>
-                    <span className="tabular-nums">
-                      {c.stats.total} {t.customers.columns.orders}
+                    <span className="flex gap-3 tabular-nums">
                       {c.stats.returned > 0 && (
                         <span className="text-negative">
-                          {" "}
-                          · {c.stats.returned} {t.customers.columns.returned}
+                          {t.customers.columns.returned}: {c.stats.returned}
                         </span>
                       )}
+                      <span>
+                        {t.customers.columns.orders}: {c.stats.total}
+                      </span>
                     </span>
-                  </div>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
 
-          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+          <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t.customers.columns.customer}</TableHead>
+                  <TableHead className="ps-4">{t.customers.columns.customer}</TableHead>
                   <TableHead className="text-end">{t.customers.columns.orders}</TableHead>
                   <TableHead className="text-end">{t.customers.columns.delivered}</TableHead>
                   <TableHead className="text-end">{t.customers.columns.returned}</TableHead>
                   <TableHead className="text-end">{t.customers.columns.cancelled}</TableHead>
-                  <TableHead>{t.customers.columns.lastOrder}</TableHead>
+                  <TableHead className="pe-4 text-end">{t.customers.columns.lastOrder}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((c) => (
                   <TableRow key={c.id} className="relative">
-                    <TableCell>
+                    <TableCell className="ps-4">
                       <div className="flex items-center gap-2">
                         <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                           {c.name}
                         </Link>
                         <RiskBadge risk={c.risk} labels={t.risk} />
                       </div>
-                      <div className="text-xs text-muted-foreground" dir="ltr">
-                        <span className="rtl:float-right">{c.phone}</span>
-                      </div>
+                      <bdi dir="ltr" className="text-[13px] text-muted-foreground">
+                        {c.phone}
+                      </bdi>
                     </TableCell>
                     <TableCell className="text-end tabular-nums">{c.stats.total}</TableCell>
                     <TableCell className="text-end tabular-nums">{c.stats.delivered}</TableCell>
-                    <TableCell className={cn("text-end tabular-nums", c.stats.returned > 0 && "font-medium text-negative")}>
-                      {c.stats.returned}
-                    </TableCell>
-                    <TableCell className={cn("text-end tabular-nums", c.stats.cancelled === 0 && "text-muted-foreground")}>
-                      {c.stats.cancelled}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">{c.lastOrder ? formatDate(c.lastOrder, locale) : "—"}</TableCell>
+                    <TableCell className={cn("text-end tabular-nums", c.stats.returned > 0 && "font-medium text-negative")}>{c.stats.returned}</TableCell>
+                    <TableCell className={cn("text-end tabular-nums", c.stats.cancelled === 0 && "text-muted-foreground")}>{c.stats.cancelled}</TableCell>
+                    <TableCell className="pe-4 text-end text-muted-foreground tabular-nums">{c.lastOrder ? formatDate(c.lastOrder, locale) : "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-
-          {pages > 1 && (
-            <nav className="mt-4 flex items-center justify-between gap-2 text-sm">
-              <PageLink href={page > 1 ? href({ page: String(page - 1) }) : null}>
-                <ChevronRight className="size-4 ltr:rotate-180" />
-                {t.common.previous}
-              </PageLink>
-              <span className="text-muted-foreground">{fill(t.common.pageOf, { page, pages })}</span>
-              <PageLink href={page < pages ? href({ page: String(page + 1) }) : null}>
-                {t.common.next}
-                <ChevronLeft className="size-4 ltr:rotate-180" />
-              </PageLink>
-            </nav>
-          )}
-        </>
+          <Pager page={page} pages={pages} count={fill(t.customers.count, { count: total })} href={(n) => href({ page: String(n) })} t={t} />
+        </div>
       )}
-    </>
-  );
-}
-
-function PageLink({ href, children }: { href: string | null; children: React.ReactNode }) {
-  const cls = buttonVariants({ variant: "outline", size: "sm" });
-  if (!href) return <span className={cn(cls, "pointer-events-none opacity-50")}>{children}</span>;
-  return (
-    <Link href={href} className={cls}>
-      {children}
-    </Link>
+    </div>
   );
 }

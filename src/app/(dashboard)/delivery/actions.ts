@@ -46,7 +46,7 @@ export async function saveTracking(id: string, tracking: string) {
   if (!parsed.success) return { ok: false };
   try {
     await setTracking(id, parsed.data);
-    revalidatePath("/");
+    revalidatePath("/todo");
     return { ok: true };
   } catch (e) {
     console.error("save tracking failed", e);
@@ -94,7 +94,7 @@ export async function chooseDesk(orderId: string, deskId: string) {
   await requireOwner();
   try {
     const ok = await setStopDesk(String(orderId), String(deskId));
-    if (ok) revalidatePath("/");
+    if (ok) revalidatePath("/todo");
     return { ok };
   } catch (e) {
     console.error("choose desk failed", e);
