@@ -1,26 +1,27 @@
-import type { CourierId } from "@/lib/courier/fields";
+import Image from "next/image";
+import { COURIER_LOGOS, type CourierId } from "@/lib/courier/fields";
 import { cn } from "@/lib/utils";
 
-/** Each courier's own colour, dark enough to read on white. */
+/** Couriers without a logo file: their name in their own colour, dark enough to read on white. */
 const COLORS: Partial<Record<CourierId, string>> = {
-  yalidine: "#d0101c",
-  zrexpress: "#8a6500",
-  noest: "#17365d",
   guepex: "#b3202a",
-  dhd: "#b84300",
   anderson: "#c01818",
   worldexpress: "#8f1d1d",
-  ecotrack: "#1f4e8c",
 };
 
-/** The courier's name on a white plate, white in dark mode too. */
+/** The courier's logo on a white plate, white in dark mode too: the logos are drawn for white. */
 export function CourierPlate({ id, name, className }: { id: CourierId; name: string; className?: string }) {
   return (
     <span
-      className={cn("grid shrink-0 place-items-center overflow-hidden rounded-md border bg-white px-2 text-center text-base leading-5 font-bold", className)}
+      aria-hidden // the name is always written next to it
+      className={cn("grid shrink-0 place-items-center overflow-hidden rounded-xl border bg-white px-3 text-center text-base leading-5 font-bold", className)}
       style={{ color: COLORS[id] ?? "#14233b" }}
     >
-      <bdi>{name}</bdi>
+      {COURIER_LOGOS.includes(id) ? (
+        <Image src={`/couriers/${id}.png`} alt="" width={160} height={56} unoptimized className="h-auto max-h-[70%] w-auto max-w-full object-contain" />
+      ) : (
+        <bdi>{name}</bdi>
+      )}
     </span>
   );
 }

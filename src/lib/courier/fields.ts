@@ -30,15 +30,12 @@ export function isEcotrackCompany(name: string): name is EcotrackCompany {
 
 export type CourierId = "yalidine" | "zrexpress" | "noest" | "guepex" | EcotrackCompany | "ecotrack" | "demo";
 
+/** Couriers with a logo in public/couriers/<id>.png: Settings shows these first. */
+export const COURIER_LOGOS: readonly CourierId[] = ["yalidine", "zrexpress", "noest", "dhd", "golivri", "rex", "ecotrack"];
+
 /** Every courier that can be connected, in the order Settings shows them. */
 export const COURIER_IDS: CourierId[] = [
-  "yalidine",
-  "zrexpress",
-  "noest",
-  "guepex",
-  ...(Object.keys(ECOTRACK_COMPANIES) as EcotrackCompany[]),
-  "ecotrack",
-  "demo",
+  ...new Set<CourierId>([...COURIER_LOGOS, "guepex", ...(Object.keys(ECOTRACK_COMPANIES) as EcotrackCompany[]), "demo"]),
 ];
 
 export function isCourierId(name: string): name is CourierId {

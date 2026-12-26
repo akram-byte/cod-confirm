@@ -134,14 +134,14 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Settings → Connectors: a Connect button per courier; keys are checked with the courier's API before they are saved
 - [x] EcoTrack couriers (DHD, Anderson, World Express, Golivri…) connect with only their token
 - [x] Several couriers connected at once: one takes new parcels, the others keep refreshing theirs
-- [x] Settings → Delivery: couriers as a grid of cards; Guepex added (same API as Yalidine)
+- [x] Settings → Delivery: couriers as a grid of cards with their logos (`public/couriers`); Guepex added (same API as Yalidine)
 - [ ] First connection and first parcel with a real account of each courier (not code)
 
 ## Phase 23 — Profit per ad campaign
 - [x] Campaign and ad name saved on each order from the link (`utm_campaign`, `utm_content`): order form, abandoned forms saved by phone, Shopify, WooCommerce
 - [x] Stats → Ads: profit per campaign after returns and ad spend (wins / loses / too early), detail per ad; lines to paste in Meta and TikTok
 - [x] Ad spend per campaign, shared between its products in the product report
-- [ ] Neon: migration `20261223120000_campaigns` applied (before deploying this version)
+- [x] Neon: migration `20261223120000_campaigns` applied (2026-12-26)
 - [ ] Live test: one real Meta ad and one real TikTok ad, check the campaign name arrives on the order
 - [ ] Read the ad spend from Meta by itself (later)
 

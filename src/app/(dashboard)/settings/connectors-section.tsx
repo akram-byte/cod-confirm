@@ -103,10 +103,15 @@ export function ConnectorsSection({ couriers, fromWilaya, wilayas }: { couriers:
         <h3 className="mb-2 text-[15px] font-semibold">{connected.length > 0 ? c.otherTitle : c.pickTitle}</h3>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 shadow-(--lift)">
-              <CourierPlate id={r.id} name={nameOf(r)} className="h-16 w-full" />
-              {(r.id === "ecotrack" || r.id === "demo") && <p className="text-sm text-muted-foreground">{c.hints[r.id]}</p>}
-              <Button className="mt-auto h-10 w-full" aria-label={fill(c.connectTo, { courier: nameOf(r) })} onClick={() => setOpen(r.id)}>
+            <li key={r.id} className="flex flex-col rounded-2xl border bg-card p-3 shadow-(--lift) md:p-3.5">
+              <CourierPlate id={r.id} name={nameOf(r)} className="h-[72px] w-full" />
+              <div className="my-3 flex-1">
+                <p className="text-[15px] leading-5 font-semibold">
+                  <bdi>{nameOf(r)}</bdi>
+                </p>
+                {r.id === "demo" && <p className="mt-0.5 text-[13px] leading-4 text-muted-foreground">{c.hints[r.id]}</p>}
+              </div>
+              <Button className="h-10 w-full rounded-full" aria-label={fill(c.connectTo, { courier: nameOf(r) })} onClick={() => setOpen(r.id)}>
                 {c.connect}
               </Button>
             </li>
