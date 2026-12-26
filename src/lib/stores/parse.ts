@@ -91,7 +91,7 @@ function readPhone(candidates: string[]) {
   return candidates.find(Boolean) ?? "";
 }
 
-const isDesk = (titles: string[]) => titles.some((t) => DESK_WORDS.some((w) => norm(t).includes(w)));
+export const isDesk = (titles: string[]) => titles.some((t) => DESK_WORDS.some((w) => norm(t).includes(w)));
 const joinName = (...parts: string[]) => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 
 /** Shopify "orders/create" webhook body (Admin API order). */
@@ -178,7 +178,7 @@ export function matchVariant<V extends { size: string; color: string; active: bo
 }
 
 /** Wilaya code from "DZ-16", "16", "16 - Alger", or a wilaya name. */
-function findWilaya(text: string): Wilaya | undefined {
+export function findWilaya(text: string): Wilaya | undefined {
   const m = text.match(/(?:^|\D)(\d{1,2})(?:\D|$)/);
   if (m) {
     const w = WILAYAS.find((x) => x.code === Number(m[1]));

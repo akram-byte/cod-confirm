@@ -111,7 +111,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 
 ## Phase 18 — Products that sell
 - [x] Sizes and colours, product photos (also one per colour), quantity offers: product page, order form, manual order, Shopify / WooCommerce
-- [ ] Several products in one manual order
+- [x] Several products in one order (new order, edit, and during the call): one parcel, one delivery fee; a store discount stays when a product is added
 
 ## Phase 19 — Stock
 - [x] Stock per size and colour, its own place in the menu: for sale, reserved, at home, on the road
@@ -151,7 +151,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] New orders appear by themselves every minute while the calling screen is in view
 
 ## Phase 20 — Easy switching
-- [ ] Import orders from Excel / Google Sheets
+- [x] Import orders from Excel / CSV (Google Sheets: download as Excel first): columns found by title, preview, fixes, no order added twice (`/orders/import`)
 
 ## Selling readiness
 - [x] README: ZR Express setup and a handover checklist for each new client

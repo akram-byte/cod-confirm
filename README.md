@@ -32,6 +32,9 @@ One install = one seller. To sell it, deploy a separate copy (and a separate dat
 - **Online store (Shopify, WooCommerce)**: each new store order arrives by webhook in the confirmation queue,
   with its products, total and shipping fee. Wilaya and commune are matched from the store address (code or
   name, French or Arabic); when they can't be, the order is tagged "check the address" for the call.
+- **Import from Excel / CSV** (Orders → Import Excel): columns are found by their title (French, Arabic, English) and can be
+  changed; a preview shows what is ready, what to fix (phone, wilaya, product, price) and what is already here. Nothing is
+  saved before that. A Google Sheet is downloaded as .xlsx first. Up to 4 MB and the last 2000 lines of a sheet.
 - **Stats**: confirmation, delivery and return rates, profit
   (delivered sales − product cost − delivery fees − return costs − ad spend), daily ad spend entry
   (general or per product), charts, ad cost per delivered order per product, return report per wilaya.

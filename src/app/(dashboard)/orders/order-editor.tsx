@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,24 +28,36 @@ import { translateErrors, withoutError } from "@/components/orders/error-text";
 import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { formatDZD } from "@/lib/money";
-import { hasOptions, priceFor, variantText, type Offer } from "@/lib/variants";
+import { cn } from "@/lib/utils";
+import { hasOptions, linesTotal, variantText, type Offer } from "@/lib/variants";
 import type { WilayaOption } from "@/lib/wilaya-options";
 import { saveOrder, type SaveOrderState } from "./actions";
 
 export type EditorProduct = { id: string; name: string; price: number; active: boolean; choices: Choice[]; offers: Offer[] };
-export type EditorInitial = {
+/** One product of the order. */
+export type EditorLine = {
+  /** Its first item on the saved order. */
+  ref?: string;
+  /** Name on the order, shown when the product was deleted since. */
+  name?: string;
   productId: string;
   quantity: number;
   /** Size and colour of each piece, "" when not chosen. */
   variantIds?: string[];
+  /** Price snapshot kept when the product is not changed. */
+  unitPrice?: number;
+};
+type LineState = { key: number; productId: string; quantity: number; picks: Picks; was?: EditorLine };
+const MAX_LINES = 10; // same as lib/orders.ts
+
+export type EditorInitial = {
+  lines: EditorLine[];
   customerName: string;
   phone: string;
   location: LocationValue;
   deliveryFee: number;
   note: string;
-  /** Price snapshot kept when the product is not changed. */
-  unitPrice?: number;
-  /** Price of those pieces on this order (an offer, a store discount), kept while their number stays. */
+  /** Price of the products on this order (an offer, a store discount), kept while they stay as they are. */
   subtotal?: number;
 };
 
@@ -71,28 +83,38 @@ export function OrderEditor({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<SaveOrderState | null>(null);
-  const [productId, setProductId] = useState(initial.productId);
-  const [quantity, setQuantity] = useState(initial.quantity);
-  const [picks, setPicks] = useState<Picks>(() => picksFrom(initial.variantIds ?? []));
+  const [lines, setLines] = useState<LineState[]>(() =>
+    (initial.lines.length ? initial.lines : [{ productId: "", quantity: 1 }]).map((was, key) => ({ key, productId: was.productId, quantity: was.quantity, picks: picksFrom(was.variantIds ?? []), was })),
+  );
+  const [nextKey, setNextKey] = useState(initial.lines.length + 1);
   const [name, setName] = useState(initial.customerName);
   const [phone, setPhone] = useState(initial.phone);
   const [location, setLocation] = useState(initial.location);
   const [fee, setFee] = useState(String(initial.deliveryFee));
   const [note, setNote] = useState(initial.note);
 
-  const product = products.find((p) => p.id === productId);
-  const unitPrice =
-    productId === initial.productId && initial.unitPrice !== undefined ? initial.unitPrice : (product?.price ?? 0);
-  const subtotal =
-    productId === initial.productId && quantity === initial.quantity && initial.subtotal !== undefined
-      ? initial.subtotal
-      : priceFor(unitPrice, product?.offers ?? [], quantity);
-  const options = !!product && hasOptions(product.choices);
-  // A product without sizes has one choice, taken by itself.
-  const ids = product ? (options ? idsOf(picks, quantity) : idsOf({ 0: product.choices[0]?.id ?? "" }, quantity)) : [];
-  // Changing the number of an order already counted as reserved would warn twice: only a new choice is checked.
-  const changed = quantity !== initial.quantity || ids.join() !== (initial.variantIds ?? []).join();
-  const short = product && changed ? shortOf(product.choices, ids) : [];
+  const full = lines.map((l) => {
+    const product = products.find((p) => p.id === l.productId);
+    const options = !!product && hasOptions(product.choices);
+    // A product without sizes has one choice, taken by itself.
+    const ids = product ? (options ? idsOf(l.picks, l.quantity) : idsOf({ 0: product.choices[0]?.id ?? "" }, l.quantity)) : [];
+    const sameProduct = !!l.was?.ref && l.was.productId === l.productId;
+    const same = sameProduct && l.was!.quantity === l.quantity;
+    // Pieces of a saved order are already counted as reserved: only a new choice is checked.
+    const changed = !same || ids.join() !== (l.was?.variantIds ?? []).join();
+    return {
+      ...l,
+      product,
+      options,
+      ids,
+      same,
+      unitPrice: (sameProduct ? l.was?.unitPrice : undefined) ?? product?.price ?? 0,
+      offers: product?.offers ?? [],
+      short: product && changed ? shortOf(product.choices, ids) : [],
+    };
+  });
+  const subtotal = linesTotal(full, initial.subtotal === undefined ? undefined : { count: initial.lines.length, subtotal: initial.subtotal });
+  const patchLine = (key: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const feeNumber = Number(fee) || 0;
   const errors = state && !state.ok ? translateErrors(t, state.errors) : {};
 
@@ -111,9 +133,9 @@ export function OrderEditor({
 
   function submit(force: boolean) {
     const fd = new FormData();
-    fd.set("productId", productId);
-    fd.set("quantity", String(quantity));
-    for (const id of ids) fd.append("variantId", id);
+    // An added product left empty is not a product.
+    const sent = full.filter((l) => l.productId || l.was?.ref || full.length === 1);
+    fd.set("lines", JSON.stringify(sent.map((l) => ({ ref: l.was?.ref, productId: l.productId, quantity: l.quantity, variantIds: l.ids }))));
     fd.set("customerName", name);
     fd.set("phone", phone);
     fd.set("wilayaCode", location.wilayaCode);
@@ -152,47 +174,93 @@ export function OrderEditor({
       className="space-y-3"
     >
       <section className="space-y-3 rounded-lg border bg-card p-4">
-        <div className="grid grid-cols-[1fr_auto] gap-3">
-          <Field id="productId" label={t.orderFields.product} error={errors.productId}>
-            <NativeSelect
-              id="productId"
-              className="w-full"
-              value={productId}
-              onChange={(e) => {
-                setProductId(e.target.value);
-                setPicks(e.target.value === initial.productId ? picksFrom(initial.variantIds ?? []) : {});
-                clear("productId");
-              }}
-              aria-invalid={!!errors.productId}
-            >
-              <NativeSelectOption value="">—</NativeSelectOption>
-              {products.map((p) => (
-                <NativeSelectOption key={p.id} value={p.id}>
-                  {`\u2068${p.name}\u2069 (${formatDZD(p.price, locale)})`} {!p.active ? t.orders.editor.inactiveProduct : ""}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field id="quantity" label={t.orderFields.quantity} error={errors.quantity}>
-            <QuantityInput id="quantity" value={quantity} onChange={setQuantity} />
-          </Field>
-        </div>
+        {full.map((l, n) => {
+          const id = n === 0 ? "productId" : `productId-${l.key}`;
+          // On the product left empty, else on the first one.
+          const empty = full.find((x) => !x.productId && !x.was?.ref) ?? full[0];
+          const error = l === empty ? errors.productId : undefined;
+          const gone = !l.productId && !!l.was?.ref; // deleted since: it can only be kept or removed
+          return (
+            <div key={l.key} className={cn("space-y-3", lines.length > 1 && "border-b pb-3")}>
+              <div className={cn("grid gap-3", lines.length > 1 ? "max-sm:gap-1.5 sm:grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]")}>
+                <Field id={id} label={lines.length > 1 ? `${t.orderFields.product} ${n + 1}` : t.orderFields.product} error={error}>
+                  {gone ? (
+                    <p id={id} className="flex h-8 items-center truncate text-sm">
+                      <bdi>{l.was!.name}</bdi>
+                    </p>
+                  ) : (
+                    <NativeSelect
+                      id={id}
+                      className="w-full"
+                      value={l.productId}
+                      onChange={(e) => {
+                        const back = e.target.value === l.was?.productId;
+                        patchLine(l.key, { productId: e.target.value, picks: back ? picksFrom(l.was?.variantIds ?? []) : {} });
+                        clear("productId");
+                      }}
+                      aria-invalid={!!error}
+                    >
+                      <NativeSelectOption value="">—</NativeSelectOption>
+                      {products.map((p) => (
+                        <NativeSelectOption key={p.id} value={p.id} disabled={p.id !== l.productId && lines.some((x) => x.productId === p.id)}>
+                          {`\u2068${p.name}\u2069 (${formatDZD(p.price, locale)})`} {!p.active ? t.orders.editor.inactiveProduct : ""}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  )}
+                </Field>
+                <Field id={`quantity-${l.key}`} label={t.orderFields.quantity} error={n === 0 ? errors.quantity : undefined}>
+                  <div className="flex items-center gap-1">
+                    {gone ? <span className="px-3 text-sm tabular-nums">×{l.quantity}</span> : <QuantityInput id={`quantity-${l.key}`} value={l.quantity} onChange={(quantity) => patchLine(l.key, { quantity })} />}
+                    {lines.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-muted-foreground"
+                        aria-label={fill(t.orders.editor.removeProduct, { n: n + 1 })}
+                        title={fill(t.orders.editor.removeProduct, { n: n + 1 })}
+                        onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </Field>
+              </div>
 
-        {options && (
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">{t.orderFields.option}</p>
-            <PieceSelects choices={product.choices} quantity={quantity} picks={picks} onChange={setPicks} />
-          </div>
-        )}
-        {short.length > 0 && (
-          <p className="rounded-md bg-[var(--pill-warning-bg)] px-3 py-1.5 text-sm text-[var(--pill-warning-ink)]">
-            {short.map((c) => (
-              <span key={c.id} className="block">
-                {variantText(c) && <><bdi>{variantText(c)}</bdi>: </>}
-                {fill(t.stock.notEnough, { count: Math.max(0, c.left!) })}
-              </span>
-            ))}
-          </p>
+              {l.options && (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">{t.orderFields.option}</p>
+                  <PieceSelects choices={l.product!.choices} quantity={l.quantity} picks={l.picks} onChange={(picks) => patchLine(l.key, { picks })} />
+                </div>
+              )}
+              {l.short.length > 0 && (
+                <p className="rounded-md bg-[var(--pill-warning-bg)] px-3 py-1.5 text-sm text-[var(--pill-warning-ink)]">
+                  {l.short.map((c) => (
+                    <span key={c.id} className="block">
+                      {variantText(c) && <><bdi>{variantText(c)}</bdi>: </>}
+                      {fill(t.stock.notEnough, { count: Math.max(0, c.left!) })}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        {products.length > 1 && lines.length < MAX_LINES && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 gap-1.5 text-[15px] text-primary"
+            onClick={() => {
+              setLines([...lines, { key: nextKey, productId: "", quantity: 1, picks: {} }]);
+              setNextKey(nextKey + 1);
+            }}
+          >
+            <Plus className="size-4" />
+            {t.orders.editor.addProduct}
+          </Button>
         )}
 
         <div className="grid grid-cols-2 gap-3">

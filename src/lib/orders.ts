@@ -8,7 +8,7 @@ import { sendMetaPurchaseLater } from "@/lib/meta-capi";
 import { CALLABLE } from "@/lib/confirmation";
 import { checkLowStockLater, publicStock } from "@/lib/stock";
 import { NO_AD, type AdSource } from "@/lib/campaign";
-import { hasOptions, itemName, priceFor } from "@/lib/variants";
+import { groupItems, hasOptions, itemName, linesTotal } from "@/lib/variants";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 
 export const ORDER_STATUSES = [
@@ -48,10 +48,30 @@ export const orderInputSchema = z.object({
 export type OrderInput = z.infer<typeof orderInputSchema>;
 export type FieldErrors = Partial<Record<keyof OrderInput, string>>;
 
+/** Products on one order. */
+export const MAX_LINES = 10;
+
+const lineSchema = z
+  .object({
+    /** First item of this product on the saved order, when it is already there. */
+    ref: z.string().max(40).optional(),
+    productId: z.string().max(40), // "" only for a saved product that was deleted since
+    quantity: z.number().int().min(1).max(100),
+    variantIds: z.array(z.string().max(40)).max(100).default([]),
+  })
+  .refine((l) => l.productId || l.ref);
+
+/** The dashboard form: several products on one order. The public form sells one at a time. */
+export const staffOrderSchema = orderInputSchema
+  .omit({ productId: true, quantity: true, variantIds: true })
+  .extend({ lines: z.array(lineSchema).min(1).max(MAX_LINES) });
+type Line = z.infer<typeof lineSchema>;
+export type SaveInput = z.infer<typeof staffOrderSchema>;
+
 export function fieldErrors(error: z.ZodError): FieldErrors {
   const out: FieldErrors = {};
   for (const issue of error.issues) {
-    const key = issue.path[0] as keyof OrderInput;
+    const key = (issue.path[0] === "lines" ? "productId" : issue.path[0]) as keyof OrderInput;
     if (key && !out[key]) out[key] = issue.message;
   }
   return out;
@@ -73,14 +93,14 @@ export async function feeTable(): Promise<Record<number, { home: number; desk: n
   );
 }
 
-/** Same phone ordered the same product in the last 24h (ignoring `excludeId`). */
-export async function findDuplicate(phone: string, productId: string, excludeId?: string) {
+/** Same phone ordered one of these products in the last 24h (ignoring `excludeId`). */
+export async function findDuplicate(phone: string, productId: string | string[], excludeId?: string) {
   return db.order.findFirst({
     where: {
       phone,
       id: excludeId ? { not: excludeId } : undefined,
       createdAt: { gte: new Date(Date.now() - DAY_MS) },
-      items: { some: { productId } },
+      items: { some: { productId: { in: [productId].flat() } } },
     },
     select: { id: true, number: true },
     orderBy: { createdAt: "desc" },
@@ -92,8 +112,8 @@ type SaveError = "product" | "commune" | "wilaya" | "variant" | "soldOut";
 
 type FullProduct = Prisma.ProductGetPayload<{ include: { variants: true; offers: true } }>;
 
-/** One order line per size and colour, from the choice made for each piece. */
-function linesFor(product: FullProduct, input: OrderInput) {
+/** One order item per size and colour, from the choice made for each piece. */
+function linesFor(product: FullProduct, input: Line) {
   const options = hasOptions(product.variants.filter((v) => v.active));
   const plain = options ? undefined : product.variants.find((v) => !v.size && !v.color);
   const lines = new Map<string, { variant: FullProduct["variants"][number] | null; quantity: number }>();
@@ -132,46 +152,56 @@ async function fakeSignals(phone: string, s: FormSignals) {
   return { fillSeconds: s.fillSeconds, deviceId: s.deviceId, fastFill, sharedDevice };
 }
 
-/** Checks product, commune and delivery fee. Returns the computed values or an error key. */
-async function resolve(input: OrderInput, opts: { allowInactiveProduct?: boolean; feeOverride?: number }) {
+/** Checks products, commune and delivery fee. Returns the computed values or an error key. */
+async function resolve(input: SaveInput, opts: { allowInactiveProduct?: boolean; feeOverride?: number }) {
   const commune = getCommune(input.wilayaCode, input.communeId);
   if (!commune) return { error: "commune" as SaveError };
-  const [product, autoFee] = await Promise.all([
-    db.product.findUnique({ where: { id: input.productId }, include: { variants: { orderBy: { position: "asc" } }, offers: true } }),
+  const wanted = input.lines.filter((l) => l.productId);
+  const [found, autoFee] = await Promise.all([
+    db.product.findMany({ where: { id: { in: wanted.map((l) => l.productId) } }, include: { variants: { orderBy: { position: "asc" } }, offers: true } }),
     deliveryFeeFor(input.wilayaCode, input.deliveryType),
   ]);
-  if (!product || (!product.active && !opts.allowInactiveProduct)) return { error: "product" as SaveError };
+  const products = new Map(found.map((p) => [p.id, p]));
+  if (wanted.some((l) => !products.has(l.productId) || (!products.get(l.productId)!.active && !opts.allowInactiveProduct))) return { error: "product" as SaveError };
   if (autoFee === null && opts.feeOverride === undefined) return { error: "wilaya" as SaveError };
   const deliveryFee = opts.feeOverride ?? autoFee ?? 0;
-  return { product, commune, deliveryFee, lines: linesFor(product, input) };
+  return { products, commune, deliveryFee };
 }
 
 export async function createOrder(
-  input: OrderInput,
+  input: SaveInput,
   source: "FORM" | "MANUAL",
   opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick; ad?: AdSource } = {},
 ): Promise<{ error: SaveError } | { id: string; number: number; trackToken: string; total: number; duplicate: boolean }> {
+  const productIds = input.lines.map((l) => l.productId);
   const [r, dup, signals, ad] = await Promise.all([
     resolve(input, { feeOverride: opts.feeOverride }),
-    findDuplicate(input.phone, input.productId),
+    findDuplicate(input.phone, productIds),
     opts.signals ? fakeSignals(input.phone, opts.signals) : null,
     // Ordered later or saved by phone: the ad is the one of the form left unfinished.
-    opts.ad?.campaign ? opts.ad : draftAd(input.phone, input.productId).catch(() => NO_AD),
+    opts.ad?.campaign ? opts.ad : draftAd(input.phone, productIds[0]).catch(() => NO_AD),
   ]);
   if ("error" in r) return { error: r.error! };
-  const { product, commune, deliveryFee, lines } = r;
-  const subtotal = priceFor(product.price, product.offers, input.quantity);
+  const { products, commune, deliveryFee } = r;
+  if (productIds.some((id) => !products.has(id))) return { error: "product" };
+  const chosen = input.lines.map((l) => {
+    const product = products.get(l.productId)!;
+    return { product, quantity: l.quantity, pieces: linesFor(product, l) };
+  });
+  const subtotal = linesTotal(chosen.map((l) => ({ unitPrice: l.product.price, offers: l.product.offers, quantity: l.quantity, same: false })));
   const total = subtotal + deliveryFee;
   const duplicate = !!dup;
 
   // The customer must choose, among what is left. The seller may leave it open and ask during the call.
   if (source === "FORM") {
-    if (lines.some((l) => !l.variant?.active)) return { error: "variant" };
-    const left = new Map((await publicStock(product)).map((v) => [v.id, v.left]));
-    if (lines.some((l) => (left.get(l.variant!.id) ?? Infinity) < l.quantity)) return { error: "soldOut" };
+    for (const { product, pieces } of chosen) {
+      if (pieces.some((l) => !l.variant?.active)) return { error: "variant" };
+      const left = new Map((await publicStock(product)).map((v) => [v.id, v.left]));
+      if (pieces.some((l) => (left.get(l.variant!.id) ?? Infinity) < l.quantity)) return { error: "soldOut" };
+    }
   }
 
-  // One nested write: finds or creates the customer by phone, then the order + item.
+  // One nested write: finds or creates the customer by phone, then the order + items.
   const order = await db.order.create({
     data: {
       customer: {
@@ -197,64 +227,63 @@ export async function createOrder(
       ...ad,
       note: input.note || null,
       items: {
-        create: lines.map(({ variant, quantity }) => ({
-          productId: product.id,
-          variantId: variant?.id ?? null,
-          productName: itemName(product.name, variant),
-          quantity,
-          unitPrice: product.price,
-          unitCost: product.cost,
-        })),
+        create: chosen.flatMap(({ product, pieces }) =>
+          pieces.map(({ variant, quantity }) => ({
+            productId: product.id,
+            variantId: variant?.id ?? null,
+            productName: itemName(product.name, variant),
+            quantity,
+            unitPrice: product.price,
+            unitCost: product.cost,
+          })),
+        ),
       },
     },
     select: { id: true, number: true, trackToken: true },
   });
   // The customer (or the seller, from an abandoned form) made the order: no longer abandoned.
-  await closeDrafts(db, input.phone, product.id, order.id, source).catch((e) => console.error("close drafts failed", e));
+  await Promise.all(productIds.map((p) => closeDrafts(db, input.phone, p, order.id, source))).catch((e) => console.error("close drafts failed", e));
   return { ...order, total, duplicate };
 }
 
-/** The lines of the first product (one per size and colour), and those of other products. */
-export function splitItems<T extends { productId: string | null; unitPrice: number }>(items: T[]) {
-  const first = items[0];
-  const isMain = (i: T) => i === first || (!!first.productId && i.productId === first.productId && i.unitPrice === first.unitPrice);
-  return { main: items.filter(isMain), others: items.filter((i) => !isMain(i)) };
-}
-
-/** Dashboard edit. Keeps the price snapshot when the product does not change. */
-export async function updateOrder(id: string, input: OrderInput, feeOverride: number, opts: { callableOnly?: boolean } = {}) {
-  // Same line order as the edit page, which shows the first line.
+/** Dashboard edit. Keeps the price snapshot of the products that do not change. */
+export async function updateOrder(id: string, input: SaveInput, feeOverride: number, opts: { callableOnly?: boolean } = {}) {
+  // Same item order as the edit page.
   const existing = await db.order.findUnique({ where: { id }, include: { items: { orderBy: { id: "asc" } } } });
   if (!existing) return { error: "notFound" as const };
   if (opts.callableOnly && !(CALLABLE as readonly string[]).includes(existing.status)) return { error: "notFound" as const };
   const r = await resolve(input, { allowInactiveProduct: true, feeOverride });
   if ("error" in r) return { error: r.error! };
-  const { product, commune, deliveryFee, lines } = r;
+  const { products, commune, deliveryFee } = r;
 
-  // The form edits the first product (all its sizes and colours). A store order can hold more
-  // products and a store discount: the others stay, and so does the subtotal while the number of
-  // pieces does not change.
-  const { main, others } = splitItems(existing.items);
-  const old = main[0];
-  const sameProduct = old?.productId === product.id;
-  const unitPrice = sameProduct ? old.unitPrice : product.price;
-  const unitCost = sameProduct ? old.unitCost : product.cost;
-  const pieces = main.reduce((n, i) => n + i.quantity, 0);
-  const subtotal =
-    sameProduct && pieces === input.quantity
-      ? existing.subtotal
-      : priceFor(unitPrice, product.offers, input.quantity) + others.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-  // A name we can't rebuild (a size typed in the store that we don't know) is kept while nothing is chosen.
-  const nameOf = (variant: (typeof lines)[number]["variant"]) =>
-    (sameProduct && main.find((i) => i.variantId === (variant?.id ?? null))?.productName) || itemName(product.name, variant);
-  const wanted = lines.map(({ variant, quantity }) => ({
-    productId: product.id,
-    variantId: variant?.id ?? null,
-    productName: nameOf(variant),
-    quantity,
-    unitPrice,
-    unitCost,
-  }));
+  const groups = new Map(groupItems(existing.items).map((g) => [g[0].id, g]));
+  const count = groups.size;
+  // Each product of the form, with the items it had on the order (taken once).
+  const lines: (Parameters<typeof linesTotal>[0][number] & { old: typeof existing.items; items: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] })[] = [];
+  for (const l of input.lines) {
+    const old = groups.get(l.ref ?? "") ?? [];
+    groups.delete(l.ref ?? "");
+    const product = products.get(l.productId);
+    const same = old.length > 0 && old[0].productId === (l.productId || null);
+    // A product deleted since stays on the order as it was; there is nothing to choose.
+    if (!product && !same) return { error: "product" as const };
+    const quantity = product ? l.quantity : old[0].quantity;
+    const unitPrice = same ? old[0].unitPrice : product!.price;
+    // A name we can't rebuild (a size typed in the store that we don't know) is kept while nothing is chosen.
+    const items = !product
+      ? []
+      : linesFor(product, l).map((p) => ({
+          productId: product.id,
+          variantId: p.variant?.id ?? null,
+          productName: (same && old.find((i) => i.variantId === (p.variant?.id ?? null))?.productName) || itemName(product.name, p.variant),
+          quantity: p.quantity,
+          unitPrice,
+          unitCost: same ? old[0].unitCost : product.cost,
+        }));
+    lines.push({ old: product ? old : [], items, unitPrice, offers: product?.offers ?? [], quantity, same: same && old.reduce((n, i) => n + i.quantity, 0) === quantity });
+  }
+  const subtotal = linesTotal(lines, { count, subtotal: existing.subtotal });
+  const removed = [...groups.values()].flat();
 
   await db.$transaction(async (tx) => {
     const customer = await tx.customer.upsert({
@@ -281,13 +310,15 @@ export async function updateOrder(id: string, input: OrderInput, feeOverride: nu
         addressCheck: false, // the seller checked the order while editing it
       },
     });
-    // Lines are changed in place: the stock of a shipped order moves only for what really changed.
-    for (const [n, line] of wanted.entries()) {
-      if (main[n]) await tx.orderItem.update({ where: { id: main[n].id }, data: line });
-      else await tx.orderItem.create({ data: { ...line, orderId: id } });
+    // Items are changed in place: the stock of a shipped order moves only for what really changed.
+    for (const { old, items } of lines) {
+      for (const [n, data] of items.entries()) {
+        if (old[n]) await tx.orderItem.update({ where: { id: old[n].id }, data });
+        else await tx.orderItem.create({ data: { ...data, orderId: id } });
+      }
+      removed.push(...old.slice(items.length));
     }
-    const extra = main.slice(wanted.length).map((i) => i.id);
-    if (extra.length) await tx.orderItem.deleteMany({ where: { id: { in: extra } } });
+    if (removed.length) await tx.orderItem.deleteMany({ where: { id: { in: removed.map((i) => i.id) } } });
   });
   return { ok: true as const };
 }

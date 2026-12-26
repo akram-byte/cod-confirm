@@ -35,6 +35,14 @@ const productSelect = {
   variants: { select: { id: true, size: true, color: true, active: true } },
 } satisfies Prisma.ProductSelect;
 
+/** A product we don't know, from a store or an imported sheet. Inactive: it gets no public order form. */
+export function newStoreProduct(name: string, price: number) {
+  return db.product.create({
+    data: { name: name.slice(0, 100) || "—", slug: slugFor(name), price, active: false, variants: { create: {} } },
+    select: productSelect,
+  });
+}
+
 /**
  * Our product for a store line: same slug as the store SKU, or same name. A product we don't
  * know is added (inactive, so it gets no public order form) with the store price, so stats
@@ -44,10 +52,7 @@ async function productFor(item: StoreItem, known: Prisma.ProductGetPayload<{ sel
   const sku = item.sku.toLowerCase();
   const found = known.find((p) => (sku && p.slug === sku) || norm(p.name) === norm(item.name));
   if (found) return found;
-  const created = await db.product.create({
-    data: { name: item.name.slice(0, 100) || "—", slug: slugFor(item.name), price: item.unitPrice, active: false, variants: { create: {} } },
-    select: productSelect,
-  });
+  const created = await newStoreProduct(item.name, item.unitPrice);
   known.push(created);
   return created;
 }

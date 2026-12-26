@@ -1,15 +1,19 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { feeTable, splitItems } from "@/lib/orders";
+import { feeTable } from "@/lib/orders";
 import { shown, stockLevels } from "@/lib/stock";
 import { wilayaOptions } from "@/lib/wilaya-options";
+import { groupItems } from "@/lib/variants";
 import type { Locale } from "@/i18n/config";
+import type { EditorLine } from "./order-editor";
 
 /** Products, wilayas and fees needed by the order editor. */
-export async function editorData(locale: Locale, keepProductId?: string) {
+export async function editorData(locale: Locale, items: { productId: string | null }[] = []) {
+  // A product no longer sold stays in the list for the orders that have it.
+  const keep = items.flatMap((i) => i.productId ?? []);
   const [products, fees, levels] = await Promise.all([
     db.product.findMany({
-      where: keepProductId ? { OR: [{ active: true }, { id: keepProductId }] } : { active: true },
+      where: { OR: [{ active: true }, { id: { in: keep } }] },
       orderBy: { name: "asc" },
       select: { id: true, name: true, price: true, active: true, trackStock: true, offers: { select: { quantity: true, total: true } } },
     }),
@@ -26,15 +30,19 @@ export async function editorData(locale: Locale, keepProductId?: string) {
   };
 }
 
-/** The product, pieces and price of an order as the editor starts with them. */
-export function editedItems(items: { productId: string | null; variantId: string | null; quantity: number; unitPrice: number }[], orderSubtotal: number) {
-  if (items.length === 0) return { productId: "", quantity: 1 };
-  const { main, others } = splitItems(items);
+type Item = { id: string; productId: string | null; productName: string; variantId: string | null; quantity: number; unitPrice: number };
+
+/** The products of an order as the editor starts with them, and their price. */
+export function editedItems(items: Item[], subtotal: number): { lines: EditorLine[]; subtotal: number } {
   return {
-    productId: main[0].productId ?? "",
-    quantity: main.reduce((n, i) => n + i.quantity, 0),
-    variantIds: main.flatMap((i) => Array<string>(i.quantity).fill(i.variantId ?? "")),
-    unitPrice: main[0].unitPrice,
-    subtotal: orderSubtotal - others.reduce((n, i) => n + i.unitPrice * i.quantity, 0),
+    subtotal,
+    lines: groupItems(items).map((g) => ({
+      ref: g[0].id,
+      name: g[0].productName,
+      productId: g[0].productId ?? "",
+      quantity: g.reduce((n, i) => n + i.quantity, 0),
+      variantIds: g.flatMap((i) => Array<string>(i.quantity).fill(i.variantId ?? "")),
+      unitPrice: g[0].unitPrice,
+    })),
   };
 }

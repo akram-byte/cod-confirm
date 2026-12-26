@@ -20,8 +20,7 @@ export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/
     db.order.findUnique({ where: { id }, include: { items: { orderBy: { id: "asc" } } } }),
   ]);
   if (!order) notFound();
-  const item = order.items[0];
-  const { products, fees, wilayas } = await editorData(locale, item?.productId ?? undefined);
+  const { products, fees, wilayas } = await editorData(locale, order.items);
 
   return (
     <div className="mx-auto w-full max-w-3xl">

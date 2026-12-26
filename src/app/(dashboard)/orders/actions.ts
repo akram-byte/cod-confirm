@@ -8,7 +8,7 @@ import {
   createOrder,
   fieldErrors,
   findDuplicate,
-  orderInputSchema,
+  staffOrderSchema,
   setOrderStatus,
   updateOrder,
   type FieldErrors,
@@ -21,10 +21,12 @@ export type SaveOrderState =
 const feeSchema = z.coerce.number().int().min(0).max(100_000);
 
 function parse(formData: FormData) {
-  return orderInputSchema.safeParse({
-    productId: formData.get("productId"),
-    quantity: formData.get("quantity"),
-    variantIds: formData.getAll("variantId"),
+  let lines: unknown = null;
+  try {
+    lines = JSON.parse(String(formData.get("lines")));
+  } catch {} // refused below
+  return staffOrderSchema.safeParse({
+    lines,
     customerName: formData.get("customerName"),
     phone: formData.get("phone"),
     wilayaCode: formData.get("wilayaCode"),
@@ -51,7 +53,7 @@ export async function saveOrder(id: string | null, formData: FormData, force: bo
 
   try {
     if (!id && !force) {
-      const dup = await findDuplicate(parsed.data.phone, parsed.data.productId);
+      const dup = await findDuplicate(parsed.data.phone, parsed.data.lines.map((l) => l.productId));
       if (dup) return { ok: false, duplicateOf: dup.number };
     }
     const result = id

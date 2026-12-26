@@ -63,10 +63,9 @@ async function WorkStage({ stage, sp, caller, base }: { stage: Exclude<Stage, "m
   if (stage === "call" && sp.edit === "1" && typeof sp.id === "string") {
     const order = await db.order.findUnique({ where: { id: sp.id }, include: { items: { orderBy: { id: "asc" } } } });
     if (order && rows.some((r) => r.id === order.id)) {
-      const item = order.items[0];
       editor = {
         orderId: order.id,
-        ...(await editorData(locale, item?.productId ?? undefined)),
+        ...(await editorData(locale, order.items)),
         initial: {
           ...editedItems(order.items, order.subtotal),
           customerName: order.customerName,

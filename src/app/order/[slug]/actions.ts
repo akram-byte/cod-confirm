@@ -43,7 +43,8 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
   try {
     const fill = Number(formData.get("fillMs"));
     const device = String(formData.get("deviceId") ?? "");
-    const result = await createOrder(parsed.data, "FORM", {
+    const { productId, quantity, variantIds, ...customer } = parsed.data;
+    const result = await createOrder({ ...customer, lines: [{ productId, quantity, variantIds }] }, "FORM", {
       signals: {
         // Missing or odd values (no JavaScript, old page) give no signal rather than a false alarm.
         fillSeconds: Number.isFinite(fill) && fill > 0 && fill < 86_400_000 ? Math.round(fill / 1000) : null,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Copy, ShoppingBag } from "lucide-react";
+import { Copy, FileSpreadsheet, ShoppingBag } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/empty-state";
 import { PageIntro } from "@/components/page-intro";
@@ -16,6 +17,7 @@ import { WILAYAS, getWilaya, wilayaLabel } from "@/lib/algeria";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { fill } from "@/i18n/config";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
+import { cn } from "@/lib/utils";
 import { OrderFilters } from "./filters";
 
 const PAGE_SIZE = 20;
@@ -96,6 +98,13 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
     };
   });
 
+  const importLink = (
+    <Link href="/orders/import" className={cn(buttonVariants({ variant: "outline" }), "h-11 gap-1.5 px-3 text-[15px] md:h-10")}>
+      <FileSpreadsheet className="size-4" />
+      {t.orders.import.button}
+    </Link>
+  );
+
   return (
     <div>
       <PageIntro title={t.nav.allOrders}>
@@ -104,6 +113,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
           products={products}
           wilayas={WILAYAS.map((w) => ({ code: w.code, label: wilayaLabel(w, locale) }))}
         />
+        {(rows.length > 0 || filtered) && importLink}
       </PageIntro>
 
       {rows.length === 0 ? (
@@ -111,7 +121,9 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
           icon={ShoppingBag}
           title={t.orders.emptyTitle}
           description={filtered ? t.orders.emptyFiltered : t.orders.emptyText}
-        />
+        >
+          {!filtered && importLink}
+        </EmptyState>
       ) : (
         <div className="rounded-lg border bg-card">
           {/* Phone: two lines an order. */}

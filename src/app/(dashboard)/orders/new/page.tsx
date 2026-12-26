@@ -38,8 +38,7 @@ export default async function NewOrderPage({ searchParams }: PageProps<"/orders/
         wilayas={wilayas}
         fees={fees}
         initial={{
-          productId: fromDraft?.productId ?? (products.length === 1 ? products[0].id : ""),
-          quantity: fromDraft?.quantity ?? 1,
+          lines: [{ productId: fromDraft?.productId ?? (products.length === 1 ? products[0].id : ""), quantity: fromDraft?.quantity ?? 1 }],
           customerName: fromDraft?.customerName ?? "",
           phone: fromDraft?.phone ?? "",
           location: {

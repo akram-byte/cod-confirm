@@ -34,6 +34,26 @@ export function priceFor(unitPrice: number, offers: Offer[], quantity: number) {
   return best[quantity];
 }
 
+/** The products of an order: pieces of one product at one price go together. A product no longer sold stands alone. */
+export function groupItems<T extends { id: string; productId: string | null; unitPrice: number }>(items: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const i of items) {
+    const key = i.productId ? `${i.productId}|${i.unitPrice}` : i.id;
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Price of all the products of an order. `saved`: the price it already has, for `count` products. While
+ * those stay as they were (`same`), their price stays too, with its offer or store discount, and new
+ * products are added to it.
+ */
+export function linesTotal(lines: { unitPrice: number; offers: Offer[]; quantity: number; same: boolean }[], saved?: { count: number; subtotal: number }) {
+  const keep = !!saved && saved.count > 0 && lines.filter((l) => l.same).length === saved.count;
+  return lines.reduce((n, l) => (keep && l.same ? n : n + priceFor(l.unitPrice, l.offers, l.quantity)), keep ? saved.subtotal : 0);
+}
+
 const COLORS: [RegExp, string][] = [
   [/noir|black|أسود|اسود|كحل/, "#111111"],
   [/blanc|white|أبيض|ابيض/, "#ffffff"],
