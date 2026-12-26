@@ -9,6 +9,7 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
 import { saveDraft } from "@/lib/drafts";
 import { metaClickData } from "@/lib/meta-capi";
+import { adFromUrl } from "@/lib/campaign";
 import { z } from "zod";
 
 export type PublicOrderState =
@@ -50,6 +51,7 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
       },
       // Ad click data for the Meta Conversions API (nothing when it is off).
       meta: await metaClickData(String(formData.get("pageUrl") ?? "")).catch(() => ({})),
+      ad: adFromUrl(formData.get("pageUrl")),
     });
     if ("error" in result) {
       if (result.error === "product") return { ok: false, error: "unavailable" };
@@ -76,6 +78,7 @@ const draftSchema = z.object({
   wilayaCode: z.coerce.number().int().min(1).max(99).nullable(),
   communeId: z.coerce.number().int().min(1).nullable(),
   quantity: z.coerce.number().int().min(1).max(99),
+  pageUrl: z.string().max(4000).catch(""),
 });
 
 /** Saves what the customer typed once the phone is valid (abandoned orders). Silent: never blocks the form. */
@@ -87,7 +90,8 @@ export async function savePublicDraft(input: z.input<typeof draftSchema>): Promi
   // A form visit saves a few times while typing; 30 saves per device every 15 minutes is plenty.
   if (await hit(`draft:${await clientIp()}`, 30, WINDOW_MS)) return;
   try {
-    await saveDraft({ ...parsed.data, phone, customerName: parsed.data.customerName || null });
+    const { pageUrl, ...draft } = parsed.data;
+    await saveDraft({ ...draft, phone, customerName: draft.customerName || null, ad: adFromUrl(pageUrl) });
   } catch (e) {
     console.error("save draft failed", e);
   }

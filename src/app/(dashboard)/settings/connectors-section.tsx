@@ -23,6 +23,7 @@ import { fill } from "@/i18n/config";
 import { ECOTRACK_COMPANIES, courierFields, courierSite, isEcotrackCompany, needsFromWilaya, type CourierId } from "@/lib/courier/fields";
 import type { CourierCheck } from "@/lib/courier";
 import { checkCourierConnection, connectCourier, disconnectCourier, setMainCourier } from "./courier-actions";
+import { CourierPlate } from "./courier-plate";
 import { CourierCheckResult } from "./courier-check-result";
 
 export type CourierRow = {
@@ -34,7 +35,7 @@ export type CourierRow = {
   fields: Record<string, { value?: string; saved?: boolean }>; // secrets: only "saved"
 };
 
-const FIRST = 7; // couriers shown before "Show all"
+const FIRST = 8; // couriers shown before "Show all"
 
 export function ConnectorsSection({ couriers, fromWilaya, wilayas }: { couriers: CourierRow[]; fromWilaya: number; wilayas: { code: number; label: string }[] }) {
   const { t } = useI18n();
@@ -71,6 +72,7 @@ export function ConnectorsSection({ couriers, fromWilaya, wilayas }: { couriers:
           <ul className="divide-y rounded-lg border bg-card">
             {connected.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                <CourierPlate id={r.id} name={nameOf(r)} className="h-12 w-28 max-sm:hidden" />
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="flex items-center gap-2 text-[15px] font-semibold">
                     <CircleCheck className="size-4 shrink-0 text-positive" aria-hidden />
@@ -99,21 +101,12 @@ export function ConnectorsSection({ couriers, fromWilaya, wilayas }: { couriers:
 
       <section>
         <h3 className="mb-2 text-[15px] font-semibold">{connected.length > 0 ? c.otherTitle : c.pickTitle}</h3>
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium">
-                  <bdi>{nameOf(r)}</bdi>
-                </p>
-                {(r.id === "ecotrack" || r.id === "demo") && <p className="text-sm text-muted-foreground">{c.hints[r.id]}</p>}
-              </div>
-              <Button
-                variant="secondary"
-                className="h-10 bg-hue-soft text-hue-ink hover:bg-hue-track md:h-9"
-                aria-label={fill(c.connectTo, { courier: nameOf(r) })}
-                onClick={() => setOpen(r.id)}
-              >
+            <li key={r.id} className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 shadow-(--lift)">
+              <CourierPlate id={r.id} name={nameOf(r)} className="h-16 w-full" />
+              {(r.id === "ecotrack" || r.id === "demo") && <p className="text-sm text-muted-foreground">{c.hints[r.id]}</p>}
+              <Button className="mt-auto h-10 w-full" aria-label={fill(c.connectTo, { courier: nameOf(r) })} onClick={() => setOpen(r.id)}>
                 {c.connect}
               </Button>
             </li>
@@ -175,6 +168,7 @@ function courierName(id: CourierId, names: { ecotrack: string; demo: string }) {
   if (id === "yalidine") return "Yalidine";
   if (id === "zrexpress") return "ZR Express";
   if (id === "noest") return "Noest Express";
+  if (id === "guepex") return "Guepex";
   return names[id];
 }
 

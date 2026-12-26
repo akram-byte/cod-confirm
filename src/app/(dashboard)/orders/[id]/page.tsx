@@ -214,6 +214,15 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
                   <dt className="text-muted-foreground">{d.source}</dt>
                   <dd>{t.source[order.source]}</dd>
                 </div>
+                {order.campaign && (
+                  <div className="flex justify-between gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{d.campaign}</dt>
+                    <dd className="min-w-0 text-end break-words">
+                      <bdi>{order.campaign}</bdi>
+                      {order.adName && <bdi className="block text-muted-foreground">{order.adName}</bdi>}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">{d.attempts}</dt>
                   <dd className="tabular-nums">{order.attempts}</dd>

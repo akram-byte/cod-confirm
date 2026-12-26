@@ -15,6 +15,9 @@ import { fill } from "@/i18n/config";
 import { wilayaLabel, getWilaya } from "@/lib/algeria";
 import { BAD_RETURN_RATE, MIN_PARCELS, deskReturnRate, getWilayaReport, homeReturnRate, returnRate, suggestDeskOnly } from "@/lib/wilaya-report";
 import { AdSpendCard } from "./ad-spend";
+import { AdLinks } from "./ad-links";
+import { Campaigns } from "./campaigns";
+import { getCampaignReport, recentCampaigns } from "@/lib/campaign-report";
 import { ProductCosts } from "./product-costs";
 import { getProductReport } from "@/lib/product-report";
 import { db } from "@/lib/db";
@@ -32,13 +35,15 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   const sp = await searchParams;
   const range = parseRange(sp);
   const view = VIEWS.find((v) => v === sp.view) ?? "overview";
-  const [t, locale, s, report, productReport, products] = await Promise.all([
+  const [t, locale, s, report, productReport, products, campaignRows, campaigns] = await Promise.all([
     getDictionary(),
     getLocale(),
     getStats(range),
     getWilayaReport(range),
     getProductReport(range),
     db.product.findMany({ orderBy: [{ active: "desc" }, { name: "asc" }], select: { id: true, name: true } }),
+    view === "ads" ? getCampaignReport(range) : [],
+    view === "ads" ? recentCampaigns() : [],
   ]);
   const wilayaRows: WilayaReturnRow[] = report.map((r) => {
     const w = getWilaya(r.wilayaCode);
@@ -185,8 +190,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
         </div>
       )}
       {view === "ads" && (
-        <div className="w-full max-w-3xl">
-          <AdSpendCard key={key} today={todayKey()} entries={s.adEntries} products={products} />
+        <div className="w-full max-w-4xl space-y-4">
+          <Campaigns rows={campaignRows} t={t} locale={locale} />
+          <AdSpendCard key={key} today={todayKey()} entries={s.adEntries} products={products} campaigns={campaigns} />
+          <AdLinks open={campaigns.length === 0} />
         </div>
       )}
       {view !== "ads" && <p className="mt-4 text-sm text-muted-foreground">{t.stats.basis}</p>}

@@ -1,4 +1,5 @@
 import { OLD_WILAYA, WILAYAS, type Wilaya } from "@/lib/algeria";
+import { NO_AD, adFromUrl, cleanAdName, type AdSource } from "@/lib/campaign";
 import { normalizePhone } from "@/lib/phone";
 
 /*
@@ -23,6 +24,7 @@ export type StoreOrder = {
   total: number; // DZD
   items: StoreItem[];
   note: string;
+  ad: AdSource;
 };
 
 type Obj = Record<string, unknown>;
@@ -123,7 +125,15 @@ export function parseShopify(body: unknown): StoreOrder | null {
       unitPrice: dzd(l.price),
     })),
     note: str(o.note),
+    ad: adFromUrl(str(o.landing_site)), // first page of the visit, with its utm_…
   };
+}
+
+/** WooCommerce 8.5+ keeps the utm_… of the visit in the order's meta data ("Order attribution"). */
+function wooAd(meta: Obj[]): AdSource {
+  const of = (key: string) => cleanAdName(str(meta.find((m) => str(m.key) === `_wc_order_attribution_${key}`)?.value));
+  const campaign = of("utm_campaign");
+  return campaign ? { campaign, adName: of("utm_content") } : NO_AD;
 }
 
 /** WooCommerce "order.created" webhook body (REST API v3 order). */
@@ -154,6 +164,7 @@ export function parseWoo(body: unknown): StoreOrder | null {
       return { name: str(l.parent_name) || str(l.name), options, sku: str(l.sku), quantity, unitPrice: dzd(l.price) || Math.round(dzd(l.total) / quantity) };
     }),
     note: str(o.customer_note),
+    ad: wooAd(meta),
   };
 }
 

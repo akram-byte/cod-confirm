@@ -86,6 +86,7 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
         wilayaCode: location.wilayaCode || null,
         communeId: location.communeId || null,
         quantity,
+        pageUrl: window.location.href,
       }).catch(() => {});
     }, 1200);
     return () => clearTimeout(id);
@@ -171,7 +172,8 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
     fd.set("address", location.deliveryType === "HOME" ? location.address : "");
     if (started.current) fd.set("fillMs", String(Math.round(e.timeStamp - startedAt.current)));
     fd.set("deviceId", deviceId());
-    // The ad click id (?fbclid=…) is in the page address; the server uses it for the Meta Conversions API.
+    // The ad click id (?fbclid=…) is in the page address; the server uses it for the Meta Conversions API,
+    // and the campaign name (?utm_campaign=…) for the profit per campaign.
     fd.set("pageUrl", window.location.href);
     startTransition(async () => {
       try {

@@ -43,6 +43,8 @@ export type BoardRow = {
   attempts: number;
   /** Short time for the list ("3 h", or the call-back time). */
   time: string;
+  /** When a new order came in, while nobody has called yet; null once there was a call. */
+  waitingSince: number | null;
   createdAt: string;
   note: string;
   flags: { duplicate: boolean; fastFill: boolean; sharedDevice: boolean; addressCheck: boolean; fillSeconds: number };

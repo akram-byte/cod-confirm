@@ -14,7 +14,7 @@ import type { CourierConfig, CourierKeys } from "./config";
  * EcoTrack: one platform many Algerian couriers run on (DHD, Anderson, World Express, Golivri,
  * Negmar, Rocket, Speed Delivery…). Every courier has its own host (https://<name>.ecotrack.dz)
  * and gives the seller one API token in its EcoTrack dashboard. One adapter covers them all,
- * with three keys in Settings → Connectors:
+ * with three keys in Settings → Delivery companies:
  *   name  = the courier's name shown in the app, e.g. "DHD"
  *   url   = the courier's host, e.g. https://golivri.ecotrack.dz (known couriers: fields.ts)
  *   token = the token (ask the courier to switch API access on if it is missing)
@@ -23,7 +23,7 @@ import type { CourierConfig, CourierKeys } from "./config";
  * Bearer auth, GET api/v1/get/wilayas, POST api/v1/create/order (fields below),
  * GET api/v1/get/order/label?tracking= (PDF bytes). NOT confirmed: the commune list and
  * the tracking endpoint, so their answers are read loosely. Check them on a real account
- * (Settings → Connectors → Check connection, then one test parcel) before the first live shipment.
+ * (Settings → Delivery companies → Check connection, then one test parcel) before the first live shipment.
  *
  * EcoTrack still uses the 58-wilaya list; communes of the new 2026 wilayas are found by name
  * (see match.ts). There is no bulk create (one call per parcel) and no named stop desk list:
@@ -70,7 +70,7 @@ type ETracking = {
 
 type Conn = { url: string; token: string; name: string };
 
-/** The courier's host, token and name from Settings → Connectors. */
+/** The courier's host, token and name from Settings → Delivery companies. */
 function conn(k: CourierKeys): Conn {
   const name = k.name?.trim() || "EcoTrack";
   // DHD moved: its old address redirects, and a redirect drops the token.

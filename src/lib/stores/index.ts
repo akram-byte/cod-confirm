@@ -93,6 +93,7 @@ export async function saveStoreOrder(source: StoreSource, o: StoreOrder) {
         total,
         source,
         externalId: o.externalId,
+        ...o.ad,
         addressCheck: !place.matched,
         duplicate: !!dup,
         note: [placeNote, o.note].filter(Boolean).join("\n").slice(0, 500) || null,

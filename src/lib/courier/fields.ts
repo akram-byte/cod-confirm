@@ -28,13 +28,14 @@ export function isEcotrackCompany(name: string): name is EcotrackCompany {
   return Object.hasOwn(ECOTRACK_COMPANIES, name);
 }
 
-export type CourierId = "yalidine" | "zrexpress" | "noest" | EcotrackCompany | "ecotrack" | "demo";
+export type CourierId = "yalidine" | "zrexpress" | "noest" | "guepex" | EcotrackCompany | "ecotrack" | "demo";
 
 /** Every courier that can be connected, in the order Settings shows them. */
 export const COURIER_IDS: CourierId[] = [
   "yalidine",
   "zrexpress",
   "noest",
+  "guepex",
   ...(Object.keys(ECOTRACK_COMPANIES) as EcotrackCompany[]),
   "ecotrack",
   "demo",
@@ -47,6 +48,7 @@ export function isCourierId(name: string): name is CourierId {
 /** Where the seller finds the keys (the courier's own site), when we know the address. */
 export function courierSite(id: CourierId): string | null {
   if (id === "yalidine") return "https://yalidine.app";
+  if (id === "guepex") return "https://guepex.app";
   if (id === "noest") return "https://app.noest-dz.com";
   return isEcotrackCompany(id) ? ECOTRACK_COMPANIES[id].url : null;
 }
@@ -63,6 +65,7 @@ const TOKEN: CourierField = { id: "token", secret: true, placeholder: "•••
 export function courierFields(id: CourierId): CourierField[] {
   switch (id) {
     case "yalidine":
+    case "guepex": // same platform as Yalidine
       return [
         { id: "apiId", secret: true, placeholder: "12345678901234567890", pattern: /^[A-Za-z0-9_-]{6,200}$/ },
         { id: "apiToken", secret: true, placeholder: "•••", pattern: /^[A-Za-z0-9_.-]{10,500}$/ },
@@ -90,7 +93,7 @@ export function courierFields(id: CourierId): CourierField[] {
   }
 }
 
-/** Couriers that need the wilaya the seller ships from (Yalidine sends it with every parcel). */
+/** Couriers that need the wilaya the seller ships from (Yalidine and Guepex send it with every parcel). */
 export function needsFromWilaya(id: CourierId) {
-  return id === "yalidine";
+  return id === "yalidine" || id === "guepex";
 }

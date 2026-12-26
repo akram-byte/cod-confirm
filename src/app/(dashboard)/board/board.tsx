@@ -27,6 +27,7 @@ import { markFailedAttempt, saveRescue } from "../rescue/actions";
 import { CallbackDialog, CancelDialog } from "./call-dialogs";
 import { OrderDetail, type Actions, type BoardEditor } from "./detail";
 import { RowActions } from "./row-actions";
+import { WaitTime, isFresh, useNow } from "./wait-time";
 import { boardHref, joinText, spacedPhone, type BoardRow, type CourierInfo, type Section, type Stage } from "./types";
 
 /** A second click this soon was meant for the order that just left, not for the next one. */
@@ -34,6 +35,8 @@ const DOUBLE_CLICK_MS = 500;
 /** Lines of a group shown at first; the others are one click away. */
 const PHONE_ROWS = 8;
 const ROWS = 12;
+/** New orders show up by themselves while the screen is in view. */
+const REFRESH_MS = 60_000;
 const SECTIONS: Section[] = ["urgent", "main", "drafts", "later"];
 
 type Reply = { ok: boolean; error?: string };
@@ -83,6 +86,29 @@ export function Board({
   const chosen = visible.find((r) => r.id === urlId) ?? (urlId ? visible.find((r) => r.id === goTo) : undefined);
   const picked = visible.filter((r) => ticked.has(r.id));
   const canTick = !caller && stage !== "call";
+  const now = useNow();
+  // Just arrived: the best moment to call, so they are offered first although the list is oldest first.
+  const fresh = now === null ? [] : visible.filter((r) => isFresh(r, now));
+
+  // Calls: look for new orders every minute and when the seller comes back to the tab. Not in the middle of an action.
+  const busy = saving || ask !== null || askFor !== null || params.get("edit") === "1";
+  useEffect(() => {
+    if (stage !== "call" || busy) return;
+    let stopped = false;
+    // A refresh that fails makes the browser leave the page (and a note being typed), so the connection is tried first.
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      const online = await fetch("/icon.svg", { method: "HEAD", cache: "no-store" }).then((r) => r.ok, () => false);
+      if (online && !stopped) router.refresh();
+    };
+    const timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [stage, busy, router]);
 
   const open = useCallback(
     (id: string | null) => {
@@ -318,7 +344,17 @@ export function Board({
       <div className={cn("min-w-0", chosen && "max-md:hidden")}>
         {stage === "call" && (
           <div className="flex items-center justify-between gap-4 border-b px-4 py-2.5">
-            <p className="text-sm text-muted-foreground">{hint ?? t.board.howTo}</p>
+            {fresh.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => open(fresh[0].id)}
+                className="min-h-9 rounded-md text-start text-[15px] font-medium text-positive underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {fill(t.board.fresh, { count: fresh.length })}
+              </button>
+            ) : (
+              <p className="text-sm text-muted-foreground">{hint ?? t.board.howTo}</p>
+            )}
             <Button className="h-9 px-3 max-md:hidden" onClick={() => open(visible[0].id)}>
               <Phone className="size-4" />
               {fill(t.board.startCalls, { count: visible.length })}
@@ -491,7 +527,7 @@ export function Board({
                         </span>
                         <span className="flex shrink-0 gap-2 tabular-nums">
                           {r.number !== null && <bdi className="max-xl:hidden">#{r.number}</bdi>}
-                          <span>{r.time}</span>
+                          <WaitTime row={r} now={now} />
                         </span>
                         {/* Computer: "choose the desk" is already the button of the line. */}
                         <span className="min-w-0 flex-1 max-xl:hidden">

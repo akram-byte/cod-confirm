@@ -1,12 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { closeDrafts } from "@/lib/drafts";
+import { closeDrafts, draftAd } from "@/lib/drafts";
 import { normalizePhone } from "@/lib/phone";
 import { getCommune, getWilaya } from "@/lib/algeria";
 import { sendMetaPurchaseLater } from "@/lib/meta-capi";
 import { CALLABLE } from "@/lib/confirmation";
 import { checkLowStockLater, publicStock } from "@/lib/stock";
+import { NO_AD, type AdSource } from "@/lib/campaign";
 import { hasOptions, itemName, priceFor } from "@/lib/variants";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 
@@ -148,12 +149,14 @@ async function resolve(input: OrderInput, opts: { allowInactiveProduct?: boolean
 export async function createOrder(
   input: OrderInput,
   source: "FORM" | "MANUAL",
-  opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick } = {},
+  opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick; ad?: AdSource } = {},
 ): Promise<{ error: SaveError } | { id: string; number: number; trackToken: string; total: number; duplicate: boolean }> {
-  const [r, dup, signals] = await Promise.all([
+  const [r, dup, signals, ad] = await Promise.all([
     resolve(input, { feeOverride: opts.feeOverride }),
     findDuplicate(input.phone, input.productId),
     opts.signals ? fakeSignals(input.phone, opts.signals) : null,
+    // Ordered later or saved by phone: the ad is the one of the form left unfinished.
+    opts.ad?.campaign ? opts.ad : draftAd(input.phone, input.productId).catch(() => NO_AD),
   ]);
   if ("error" in r) return { error: r.error! };
   const { product, commune, deliveryFee, lines } = r;
@@ -191,6 +194,7 @@ export async function createOrder(
       duplicate,
       ...signals,
       ...opts.meta,
+      ...ad,
       note: input.note || null,
       items: {
         create: lines.map(({ variant, quantity }) => ({

@@ -6,16 +6,25 @@ import type { CourierConfig, CourierKeys } from "./config";
 
 /*
  * Yalidine API v1 (https://api.yalidine.app/v1), keys from yalidine.app → Développement
- * (Settings → Connectors: API ID + API token, and the wilaya the seller ships from).
+ * (Settings → Delivery companies: API ID + API token, and the wilaya the seller ships from).
  * Field names follow the official API as used by the community SDKs; check them
  * against a real account before the first live shipment.
+ *
+ * Guepex runs on the same platform: same API and same kind of keys, on its own host.
  *
  * Money: `price` is what the courier collects. We send the order total (product +
  * delivery fee the customer was quoted) with `freeshipping: true`, so the courier
  * collects exactly that amount and takes its fee out of the seller's payout.
  */
 
-const BASE = "https://api.yalidine.app/v1";
+const PLATFORMS = {
+  yalidine: { label: "Yalidine", base: "https://api.yalidine.app/v1" },
+  guepex: { label: "Guepex", base: "https://api.guepex.app/v1" },
+} as const;
+type PlatformId = keyof typeof PLATFORMS;
+/** One seller account on one of the platforms. */
+type Conn = { id: PlatformId; label: string; base: string; keys: CourierKeys };
+
 const CHUNK = 50;
 
 type Page<T> = { has_more: boolean; data: T[] };
@@ -25,24 +34,24 @@ type YCenter = { center_id: number; name: string; address: string; wilaya_id: nu
 type YCreate = Record<string, { success: boolean; order_id: string; tracking: string | null; label: string | null; message?: string }>;
 type YParcel = { tracking: string; last_status: string };
 
-function headers(k: CourierKeys) {
-  if (!k.apiId || !k.apiToken) throw new Error("Yalidine: API ID / API token manquants (Paramètres → Société de livraison)");
+function headers({ label, keys: k }: Conn) {
+  if (!k.apiId || !k.apiToken) throw new Error(`${label}: API ID / API token manquants (Paramètres → Société de livraison)`);
   return { "X-API-ID": k.apiId, "X-API-TOKEN": k.apiToken, "Content-Type": "application/json" };
 }
 
-async function call<T>(k: CourierKeys, path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { ...init, headers: headers(k), signal: AbortSignal.timeout(20_000), cache: "no-store" });
-  if (res.status === 401 || res.status === 403) throw new Error("Yalidine: clés API refusées");
+async function call<T>(k: Conn, path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${k.base}${path}`, { ...init, headers: headers(k), signal: AbortSignal.timeout(20_000), cache: "no-store" });
+  if (res.status === 401 || res.status === 403) throw new Error(`${k.label}: clés API refusées`);
   if (res.status === 429) {
     // Also how Yalidine says "API access disabled due to repeated quota violations".
     const why = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
-    throw new Error(`Yalidine: trop de requêtes, réessayez dans une minute${why ? ` (${why.slice(0, 120)})` : ""}`);
+    throw new Error(`${k.label}: trop de requêtes, réessayez dans une minute${why ? ` (${why.slice(0, 120)})` : ""}`);
   }
-  if (!res.ok) throw new Error(`Yalidine HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`${k.label} HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json() as Promise<T>;
 }
 
-async function all<T>(k: CourierKeys, path: string, params: Record<string, string | number>): Promise<T[]> {
+async function all<T>(k: Conn, path: string, params: Record<string, string | number>): Promise<T[]> {
   const out: T[] = [];
   for (let page = 1; page <= 20; page++) {
     const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([key, v]) => [key, String(v)])), page: String(page), page_size: "1000" });
@@ -55,30 +64,29 @@ async function all<T>(k: CourierKeys, path: string, params: Record<string, strin
 
 // Reference lists change rarely and are the same for every account: keep them for the life of the server process.
 // All communes come in one paged call (about 1,500 rows), so matching needs no call per wilaya.
-let wilayasCache: Promise<YWilaya[]> | null = null;
-let communesCache: Promise<YCommune[]> | null = null;
+const lists = new Map<string, Promise<unknown[]>>();
 
-function yWilayas(k: CourierKeys) {
-  wilayasCache ??= all<YWilaya>(k, "/wilayas/", {}).catch((e) => {
-    wilayasCache = null;
-    throw e;
-  });
-  return wilayasCache;
+function list<T>(k: Conn, path: string): Promise<T[]> {
+  const key = `${k.id}${path}`;
+  let found = lists.get(key) as Promise<T[]> | undefined;
+  if (!found) {
+    found = all<T>(k, path, {}).catch((e) => {
+      lists.delete(key);
+      throw e;
+    });
+    lists.set(key, found);
+  }
+  return found;
 }
 
-function yCommunes(k: CourierKeys) {
-  communesCache ??= all<YCommune>(k, "/communes/", {}).catch((e) => {
-    communesCache = null;
-    throw e;
-  });
-  return communesCache;
-}
+const yWilayas = (k: Conn) => list<YWilaya>(k, "/wilayas/");
+const yCommunes = (k: Conn) => list<YCommune>(k, "/communes/");
 
 const DELIVERED = new Set(["livre"]);
 const RETURNED = new Set(["retourneauvendeur"]);
 
-export function yalidineCourier(cfg: CourierConfig): Courier {
-  const k = cfg.keys;
+export function yalidineCourier(cfg: CourierConfig, id: PlatformId = "yalidine"): Courier {
+  const k: Conn = { id, ...PLATFORMS[id], keys: cfg.keys };
   const match = makeMatcher<number, number>({
     wilayas: () => yWilayas(k),
     communes: async () => (await yCommunes(k)).map((c) => ({ id: c.id, name: c.name, wilayaId: c.wilaya_id })),
@@ -90,12 +98,12 @@ export function yalidineCourier(cfg: CourierConfig): Courier {
   }
 
   return {
-    name: "yalidine",
-    label: "Yalidine",
+    name: id,
+    label: k.label,
 
     async createParcels(parcels) {
       const from = getWilaya(cfg.fromWilaya);
-      if (!from) throw new Error("Yalidine: choisissez la wilaya d'expédition (Paramètres → Société de livraison)");
+      if (!from) throw new Error(`${k.label}: choisissez la wilaya d'expédition (Paramètres → Société de livraison)`);
       const fromY = await match.wilayaFor(from.code, from.nameFr);
 
       const results: CreateResult[] = [];
@@ -106,7 +114,7 @@ export function yalidineCourier(cfg: CourierConfig): Courier {
         for (const p of chunk) {
           const place = await match.resolve(p.wilayaCode, p.wilayaName, p.communeName);
           if (!place) {
-            results.push({ orderId: p.orderId, ok: false, message: `Commune inconnue chez Yalidine: ${p.communeName}` });
+            results.push({ orderId: p.orderId, ok: false, message: `Commune inconnue chez ${k.label}: ${p.communeName}` });
             continue;
           }
           sendable.push(p);
@@ -141,11 +149,11 @@ export function yalidineCourier(cfg: CourierConfig): Courier {
             results.push(
               r?.success && r.tracking
                 ? { orderId: p.orderId, ok: true, tracking: r.tracking, labelUrl: r.label ?? null }
-                : { orderId: p.orderId, ok: false, message: r?.message || "Refusé par Yalidine" },
+                : { orderId: p.orderId, ok: false, message: r?.message || `Refusé par ${k.label}` },
             );
           }
         } catch (e) {
-          const message = e instanceof Error ? e.message : "Yalidine error";
+          const message = e instanceof Error ? e.message : `${k.label}: erreur`;
           for (const p of sendable) results.push({ orderId: p.orderId, ok: false, message });
         }
       }
@@ -176,9 +184,10 @@ export function yalidineCourier(cfg: CourierConfig): Courier {
     },
 
     async check() {
-      wilayasCache = communesCache = null;
+      lists.delete(`${id}/wilayas/`);
+      lists.delete(`${id}/communes/`);
       const r = await match.check(async (w) => (await desksIn(w.id)).length, homeWilayaCode(cfg.fromWilaya));
-      return { courier: "Yalidine", ...r };
+      return { courier: k.label, ...r };
     },
   };
 }

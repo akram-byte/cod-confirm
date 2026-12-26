@@ -3,27 +3,40 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
+import { cleanAdName } from "@/lib/campaign";
 import { db } from "@/lib/db";
 
 const schema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   amount: z.coerce.number().int().min(0).max(100_000_000),
   productId: z.string().max(40),
+  campaign: z.string().max(200),
 });
 
 /**
- * One ad spend amount per day, either general (productId "") or for one product's campaign.
- * Saving the same day (and product) again replaces it. 0 removes it.
+ * One ad spend amount per day, general, for one product, or for one ad campaign.
+ * Saving the same day (and product or campaign) again replaces it. 0 removes it.
  */
-export async function saveAdSpend(date: string, amount: string | number, productId = "") {
+export async function saveAdSpend(date: string, amount: string | number, productId = "", campaign = "") {
   await requireOwner();
-  const parsed = schema.safeParse({ date, amount, productId });
-  if (!parsed.success) return { ok: false as const };
+  const parsed = schema.safeParse({ date, amount, productId, campaign });
+  if (!parsed.success || (productId && campaign)) return { ok: false as const };
   const day = new Date(`${parsed.data.date}T00:00:00Z`);
   if (isNaN(day.getTime())) return { ok: false as const };
   const { amount: value, productId: pid } = parsed.data;
+  // Same spelling as on the orders, or the spend would not meet them.
+  const name = cleanAdName(campaign);
+  if (campaign && !name) return { ok: false as const };
   try {
-    if (!pid) {
+    if (name) {
+      if (value === 0) await db.campaignAdSpend.deleteMany({ where: { date: day, campaign: name } });
+      else
+        await db.campaignAdSpend.upsert({
+          where: { date_campaign: { date: day, campaign: name } },
+          update: { amount: value },
+          create: { date: day, campaign: name, amount: value },
+        });
+    } else if (!pid) {
       if (value === 0) await db.adSpend.deleteMany({ where: { date: day } });
       else await db.adSpend.upsert({ where: { date: day }, update: { amount: value }, create: { date: day, amount: value } });
     } else {

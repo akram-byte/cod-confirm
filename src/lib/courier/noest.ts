@@ -14,10 +14,10 @@ import type { CourierConfig, CourierKeys } from "./config";
 
 /*
  * Noest Express (Nord et Ouest), https://app.noest-dz.com, every path under /api/public.
- * Keys from the seller's Noest space: an API token and a user GUID (Settings → Connectors).
+ * Keys from the seller's Noest space: an API token and a user GUID (Settings → Delivery companies).
  *
  * There is no official public API reference. Endpoints and fields follow the open-source
- * dzcouriers client (MIT); check them on a real account (Settings → Connectors → Check connection,
+ * dzcouriers client (MIT); check them on a real account (Settings → Delivery companies → Check connection,
  * then one test parcel) before the first live shipment.
  *
  * - A new parcel is a draft until a second call validates it (valid/order). We validate right

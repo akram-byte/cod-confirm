@@ -29,8 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const GROUPS = [
-  { key: "store", items: ["name", "fees"] },
-  { key: "connectors", items: ["courier", "stores", "telegram"] },
+  { key: "store", items: ["name"] },
+  { key: "delivery", items: ["courier", "fees"] },
+  { key: "connectors", items: ["stores", "telegram"] },
   { key: "messages", items: ["autoReply", "whatsapp"] },
   { key: "ads", items: ["pixels", "capi"] },
   { key: "account", items: ["password", "caller", "install"] },

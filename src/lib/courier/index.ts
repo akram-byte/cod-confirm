@@ -20,6 +20,8 @@ export function courierFor(cfg: CourierConfig): Courier {
   switch (cfg.name) {
     case "yalidine":
       return yalidineCourier(cfg);
+    case "guepex":
+      return yalidineCourier(cfg, "guepex");
     case "zrexpress":
       return zrexpressCourier(cfg);
     case "ecotrack":

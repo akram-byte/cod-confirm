@@ -142,6 +142,7 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
       status: o.status,
       attempts: section === "urgent" ? o.rescueCalls : o.attempts,
       time: section === "later" && o.callbackAt ? formatDateTime(o.callbackAt, locale) : formatAgo(shownAt ?? o.createdAt, locale),
+      waitingSince: o.status === "NEW" ? o.createdAt.getTime() : null,
       createdAt: formatDateTime(o.createdAt, locale),
       note: o.note ?? "",
       flags: {
@@ -200,6 +201,7 @@ export async function loadRows(stage: Exclude<Stage, "money">, locale: Locale, c
       status: null,
       attempts: d.status === "NO_ANSWER" ? d.attempts : 0,
       time: formatAgo(d.updatedAt, locale),
+      waitingSince: null,
       createdAt: formatDateTime(d.createdAt, locale),
       note: "",
       flags: { duplicate: false, fastFill: false, sharedDevice: false, addressCheck: false, fillSeconds: 0 },

@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { NO_AD, type AdSource } from "@/lib/campaign";
 import type { DraftStatus, Prisma } from "@/generated/prisma/client";
 
 /*
@@ -25,6 +26,7 @@ export type DraftInput = {
   wilayaCode: number | null;
   communeId: number | null;
   quantity: number;
+  ad: AdSource;
 };
 
 /** Creates or updates the draft of one form visit. Never touches a draft that already became an order. */
@@ -37,6 +39,7 @@ export async function saveDraft(d: DraftInput) {
     wilayaCode: d.wilayaCode,
     communeId: d.communeId,
     quantity: d.quantity,
+    ...(d.ad.campaign && d.ad),
   };
   const existing = await db.orderDraft.findUnique({ where: { token: d.token }, select: { status: true } });
   if (existing) {
@@ -50,6 +53,16 @@ export async function saveDraft(d: DraftInput) {
   });
   if (justOrdered) return;
   await db.orderDraft.create({ data: { ...data, token: d.token, productId: d.productId } });
+}
+
+/** The ad that brought the customer to the form they left, for the order that follows. */
+export async function draftAd(phone: string, productId: string): Promise<AdSource> {
+  const d = await db.orderDraft.findFirst({
+    where: { phone, productId, status: { in: [...OPEN_STATUSES] }, campaign: { not: "" } },
+    orderBy: { updatedAt: "desc" },
+    select: { campaign: true, adName: true },
+  });
+  return d ?? NO_AD;
 }
 
 /** Called when an order is created: the matching drafts are no longer abandoned. */

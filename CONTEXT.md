@@ -49,10 +49,12 @@ mostly through Facebook/Instagram ads. The store owner uses it themselves every 
    - Confirmation rate, delivery rate, return rate.
    - Profit = delivered sales − product cost − delivery fees − return costs − ad spend (ad spend entered manually by day).
    - Simple charts, date range filter.
+   - Profit per ad campaign: the campaign name comes from the ad link (`utm_campaign`), the spend is typed per campaign.
 6. **Settings**
    - Store name, delivery fees per wilaya (home / stop desk),
      WhatsApp message template, password change.
-   - Connectors: a Connect button per courier (Yalidine, ZR Express, Noest, EcoTrack couriers), Shopify / WooCommerce, Telegram.
+   - Delivery: a card with a Connect button per courier (Yalidine, Guepex, ZR Express, Noest, EcoTrack couriers) and the delivery fees.
+   - Connectors: Shopify / WooCommerce, Telegram.
      Courier keys are checked with the courier before they are saved. Several couriers can be connected; one takes the new parcels.
 7. **Products** (own menu place)
    - Name, price, cost, order link, sizes, colours, photos, quantity offers (2 for 5,000 DA).

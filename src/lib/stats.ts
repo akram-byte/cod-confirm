@@ -83,8 +83,8 @@ export type Stats = {
   adSpend: number;
   profit: number;
   days: DayPoint[];
-  /** Every ad spend entry in the range: productId "" = not tied to a product. */
-  adEntries: { day: string; productId: string; amount: number }[];
+  /** Every ad spend entry in the range: productId and campaign "" = general spend. */
+  adEntries: { day: string; productId: string; campaign: string; amount: number }[];
 };
 
 const rate = (a: number, b: number) => (b > 0 ? a / b : null);
@@ -94,7 +94,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
   const end = new Date(startOfDay(range.to)!.getTime() + DAY_MS);
 
   const adWhere = { date: { gte: new Date(`${range.from}T00:00:00Z`), lte: new Date(`${range.to}T00:00:00Z`) } };
-  const [orders, ads, productAds] = await Promise.all([
+  const [orders, ads, productAds, campaignAds] = await Promise.all([
     db.order.findMany({
       where: { createdAt: { gte: start, lt: end } },
       select: {
@@ -111,6 +111,7 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
     db.adSpend.findMany({ where: adWhere, select: { date: true, amount: true } }),
     // Spend for one product's campaign, on top of the general ad spend.
     db.productAdSpend.findMany({ where: adWhere, select: { date: true, amount: true, productId: true } }),
+    db.campaignAdSpend.findMany({ where: adWhere, select: { date: true, amount: true, campaign: true } }),
   ]);
 
   const days = new Map<string, DayPoint>();
@@ -181,8 +182,13 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
     }
   }
 
-  for (const a of [...ads.map((a) => ({ ...a, productId: "" })), ...productAds]) {
-    s.adEntries.push({ day: a.date.toISOString().slice(0, 10), productId: a.productId, amount: a.amount });
+  const entries = [
+    ...ads.map((a) => ({ ...a, productId: "", campaign: "" })),
+    ...productAds.map((a) => ({ ...a, campaign: "" })),
+    ...campaignAds.map((a) => ({ ...a, productId: "" })),
+  ];
+  for (const a of entries) {
+    s.adEntries.push({ day: a.date.toISOString().slice(0, 10), productId: a.productId, campaign: a.campaign, amount: a.amount });
     s.adSpend += a.amount;
     const d = days.get(a.date.toISOString().slice(0, 10));
     if (d) {
@@ -200,6 +206,6 @@ export async function getStats(range: Pick<DateRange, "from" | "to">): Promise<S
   s.returnRate = rate(s.returned, s.delivered + s.returned);
   s.profit = s.sales - s.productCost - s.deliveryFees - s.returnCosts - s.adSpend;
   s.days = [...days.values()];
-  s.adEntries.sort((a, b) => (a.day === b.day ? a.productId.localeCompare(b.productId) : a.day < b.day ? 1 : -1));
+  s.adEntries.sort((a, b) => (a.day === b.day ? a.productId.localeCompare(b.productId) || a.campaign.localeCompare(b.campaign) : a.day < b.day ? 1 : -1));
   return s;
 }

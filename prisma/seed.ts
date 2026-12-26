@@ -73,6 +73,12 @@ const DEMO_OFFERS: Record<string, { quantity: number; total: number }[]> = {
   "ecouteurs-bluetooth": [{ quantity: 2, total: 5600 }, { quantity: 3, total: 7800 }],
 };
 
+// Demo ads: one campaign that earns, one that brings returns and cancellations.
+const DEMO_ADS = {
+  good: { campaign: "Montres - Alger", adName: "Vidéo client" },
+  bad: { campaign: "Promo -20% - Tout public", adName: "Image prix" },
+};
+
 // Slugs of the earlier Arabic demo products: hidden (not deleted) so old orders keep working.
 const LEGACY_SLUGS = ["montre-classique", "ensemble-cuisine", "creme-visage"];
 
@@ -144,6 +150,7 @@ async function main() {
     const { count } = await db.order.deleteMany();
     await db.customer.deleteMany();
     await db.adSpend.deleteMany();
+    await db.campaignAdSpend.deleteMany();
     console.log(`✓ Reset: ${count} orders, all customers and ad spend deleted`);
   }
   if ((await db.order.count()) > 0) {
@@ -215,6 +222,7 @@ async function main() {
         callbackAt: status === "CALLBACK" ? new Date(now + (i % 2 === 0 ? -1 : 3) * 3_600_000) : null,
         trackingNumber: ["SHIPPED", "DELIVERED", "RETURNED"].includes(status) ? `YAL-${100000 + i}` : null,
         returnCost: status === "RETURNED" ? deliveryFee : 0,
+        ...(i % 5 !== 0 && (["RETURNED", "CANCELLED"].includes(status) || i % 4 === 0 ? DEMO_ADS.bad : DEMO_ADS.good)),
         // Two parcels on the road the courier could not deliver ("Save the parcel" demo).
         ...(status === "SHIPPED" && i % 2 === 0 && {
           courierStatus: "Tentative échouée · client injoignable",
@@ -257,8 +265,11 @@ async function main() {
     await db.adSpend.upsert({
       where: { date },
       update: {},
-      create: { date, amount: 1500 + Math.round(rand() * 20) * 100 },
+      create: { date, amount: 300 + Math.round(rand() * 4) * 100 },
     });
+    for (const [{ campaign }, amount] of [[DEMO_ADS.good, 500], [DEMO_ADS.bad, 900]] as const) {
+      await db.campaignAdSpend.upsert({ where: { date_campaign: { date, campaign } }, update: {}, create: { date, campaign, amount } });
+    }
   }
   console.log("✓ 14 days of ad spend");
 }

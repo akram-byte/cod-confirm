@@ -224,6 +224,9 @@ model Order {
   userAgent      String?
   sourceUrl      String? // order page address
   metaSentAt     DateTime? // Purchase sent to Meta (once)
+  // The ad that brought the order, from the link's utm_campaign / utm_content ("" = unknown).
+  campaign       String        @default("")
+  adName         String        @default("")
   // Orders from an online store: the store's own order id (a webhook sent twice makes one order).
   externalId     String?
   addressCheck   Boolean       @default(false) // store address not matched to a wilaya / commune: check it during the call
@@ -332,6 +335,19 @@ model ProductAdSpend {
   @@index([productId])
 }
 
+/// Ad spend for one campaign on one day. Counted on top of AdSpend and ProductAdSpend.
+/// The campaign is matched to Order.campaign by its exact name.
+model CampaignAdSpend {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  campaign  String
+  amount    Int // DZD
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, campaign])
+}
+
 /// Spam and login limits, kept in the database so they hold on serverless hosting too.
 /// One row per key (e.g. "order:1.2.3.4"); expired rows are reused or cleaned by the daily cron.
 model RateLimit {
@@ -375,6 +391,8 @@ model OrderDraft {
   wilayaCode   Int?
   communeId    Int?
   quantity     Int         @default(1)
+  campaign     String      @default("") // kept so an order recovered by phone still counts for its ad
+  adName       String      @default("")
   status       DraftStatus @default(OPEN)
   attempts     Int         @default(0)
   orderId      String?

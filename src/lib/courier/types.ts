@@ -33,7 +33,7 @@ export type ParcelState = {
 
 export type Desk = { id: string; name: string; address: string };
 
-/** Result of the read-only connection check (Settings → Connectors). Nothing is created at the courier. */
+/** Result of the read-only connection check (Settings → Delivery companies). Nothing is created at the courier. */
 export type CourierCheck = {
   courier: string;
   courierWilayas: number; // wilayas the courier knows
