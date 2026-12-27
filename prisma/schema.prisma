@@ -83,6 +83,7 @@ model Settings {
   // "Get started" checklist on the home page.
   feesCheckedAt      DateTime? // the seller edited the delivery fees or said they are right
   setupHidden        Boolean   @default(false)
+  refuseBlacklisted  Boolean   @default(false) // the order form refuses blacklisted phones (off: only a warning for the seller)
   updatedAt          DateTime  @updatedAt
 }
 

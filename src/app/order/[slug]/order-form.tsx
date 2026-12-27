@@ -128,7 +128,9 @@ export function PublicOrderForm({ product, choices, offers, upsell, wilayas, fee
             ? t.publicOrder.justSoldOut
             : result.error === "extraGone"
               ? t.publicOrder.extraGone
-              : t.common.error
+              : result.error === "refused"
+                ? t.publicOrder.refused
+                : t.common.error
       : null;
 
   if (result?.ok) {

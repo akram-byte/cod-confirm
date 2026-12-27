@@ -21,6 +21,21 @@ export async function saveStoreName(name: string) {
   }
 }
 
+/** Whether the order form refuses customers on the blacklist. */
+export async function setRefuseBlacklisted(on: boolean) {
+  await requireOwner();
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return { ok: false };
+  try {
+    await db.settings.update({ where: { id: 1 }, data: { refuseBlacklisted: parsed.data } });
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (e) {
+    console.error("save blacklist setting failed", e);
+    return { ok: false };
+  }
+}
+
 const feeRow = z.object({
   wilayaCode: z.number().int().min(1).max(99),
   homeFee: z.number().int().min(0).max(100_000),

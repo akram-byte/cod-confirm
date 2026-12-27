@@ -115,6 +115,8 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Second product offered on the order form (one tap, its own price, same delivery fee), chosen in each product under Offers; hidden when it is sold out or no longer for sale
 - [x] Neon: migration `20261227120000_second_offer` applied (2026-12-27, before the code went live)
 - [x] Backup in Settings: one Excel file with every order, customer and product (owner only; no photos, settings or ad spend)
+- [x] Settings → Blacklist: refuse blacklisted phones on the order form (off by default; not kept as an abandoned order either)
+- [x] Neon: migration `20261227200000_refuse_blacklisted` applied (2026-12-27)
 
 ## Phase 19 — Stock
 - [x] Stock per size and colour, its own place in the menu: for sale, reserved, at home, on the road

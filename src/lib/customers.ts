@@ -43,6 +43,15 @@ export async function statsFor(customerIds: string[]): Promise<Map<string, Custo
   return map;
 }
 
+/** The seller chose to refuse blacklisted customers, and this phone is one of them. */
+export async function refusesPhone(phone: string) {
+  const [settings, customer] = await Promise.all([
+    db.settings.findUnique({ where: { id: 1 }, select: { refuseBlacklisted: true } }),
+    db.customer.findUnique({ where: { phone }, select: { blacklisted: true } }),
+  ]);
+  return !!settings?.refuseBlacklisted && !!customer?.blacklisted;
+}
+
 /** Risk per customer id (for badges on orders). */
 export async function risksFor(customerIds: string[]): Promise<Map<string, Risk>> {
   const ids = [...new Set(customerIds)];

@@ -7,6 +7,7 @@ import { notifyNewOrder } from "@/lib/telegram";
 import { createOrder, fieldErrors, orderInputSchema, type FieldErrors } from "@/lib/orders";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
+import { refusesPhone } from "@/lib/customers";
 import { saveDraft } from "@/lib/drafts";
 import { metaClickData } from "@/lib/meta-capi";
 import { adFromUrl } from "@/lib/campaign";
@@ -15,7 +16,7 @@ import { z } from "zod";
 
 export type PublicOrderState =
   | { ok: true; number: number; id: string; total: number; track: string }
-  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "soldOut" | "extraGone" | "unknown" };
+  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "soldOut" | "extraGone" | "refused" | "unknown" };
 
 // 5 orders per device (IP) every 15 minutes.
 const MAX_ORDERS = 5;
@@ -42,6 +43,7 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
   if (await hit(`order:${await clientIp()}`, MAX_ORDERS, WINDOW_MS)) return { ok: false, error: "tooMany" };
 
   try {
+    if (await refusesPhone(parsed.data.phone)) return { ok: false, error: "refused" };
     const fill = Number(formData.get("fillMs"));
     const device = String(formData.get("deviceId") ?? "");
     const { productId, quantity, variantIds, ...customer } = parsed.data;
@@ -104,6 +106,8 @@ export async function savePublicDraft(input: z.input<typeof draftSchema>): Promi
   // A form visit saves a few times while typing; 30 saves per device every 15 minutes is plenty.
   if (await hit(`draft:${await clientIp()}`, 30, WINDOW_MS)) return;
   try {
+    // Nobody to call back: this order would be refused.
+    if (await refusesPhone(phone)) return;
     const { pageUrl, ...draft } = parsed.data;
     await saveDraft({ ...draft, phone, customerName: draft.customerName || null, ad: adFromUrl(pageUrl) });
   } catch (e) {

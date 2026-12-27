@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft } from "lucide-react";
 import { PageIntro } from "@/components/page-intro";
 import { InstallSection } from "./install-section";
 import { BackupSection } from "./backup-section";
+import { BlacklistSection } from "./blacklist-section";
 import { db } from "@/lib/db";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const GROUPS = [
-  { key: "store", items: ["name"] },
+  { key: "store", items: ["name", "blacklist"] },
   { key: "delivery", items: ["courier", "fees"] },
   { key: "connectors", items: ["stores", "telegram"] },
   { key: "messages", items: ["autoReply", "whatsapp"] },
@@ -66,6 +67,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         wooSecret: true,
         shopifyLastAt: true,
         wooLastAt: true,
+        refuseBlacklisted: true,
       },
     }),
     db.product.findMany({ orderBy: [{ active: "desc" }, { createdAt: "asc" }], select: { name: true, slug: true, price: true, active: true } }),
@@ -128,6 +130,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             {t.settingsMenu[open]}
           </Link>
           {open === "name" && <StoreNameSection name={settings?.storeName ?? ""} />}
+          {open === "blacklist" && <BlacklistSection refuse={settings?.refuseBlacklisted ?? false} count={await db.customer.count({ where: { blacklisted: true } })} />}
           {open === "courier" && (
             <ConnectorsSection
               couriers={courierRows}
