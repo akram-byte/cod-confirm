@@ -203,7 +203,7 @@ export function OrderEditor({
                       <NativeSelectOption value="">—</NativeSelectOption>
                       {products.map((p) => (
                         <NativeSelectOption key={p.id} value={p.id} disabled={p.id !== l.productId && lines.some((x) => x.productId === p.id)}>
-                          {`\u2068${p.name}\u2069 (${formatDZD(p.price, locale)})`} {!p.active ? t.orders.editor.inactiveProduct : ""}
+                          {`\u2068${p.name}\u2069 (${formatDZD((p.id === l.was?.productId ? l.was.unitPrice : undefined) ?? p.price, locale)})`} {!p.active ? t.orders.editor.inactiveProduct : ""}
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>

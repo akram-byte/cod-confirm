@@ -39,6 +39,7 @@ export type EditedProduct = {
   sizes: string[];
   colors: string[];
   offers: Offer[];
+  upsell: { productId: string; price: number } | null;
   photos: { id: string; color: string }[];
 };
 
@@ -47,7 +48,14 @@ type Photo = { key: string; id?: string; url: string; color: string; file?: { ph
 
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 8);
 
-export function ProductEditor({ product }: { product: EditedProduct | null }) {
+export function ProductEditor({
+  product,
+  others,
+}: {
+  product: EditedProduct | null;
+  /** Products that can be offered with this one. */
+  others: { id: string; name: string; price: number; cost: number; active: boolean }[];
+}) {
   const { t, locale } = useI18n();
   const p = t.products;
   const router = useRouter();
@@ -64,6 +72,8 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
   const [sizes, setSizes] = useState(product?.sizes ?? []);
   const [colors, setColors] = useState(product?.colors ?? []);
   const [offers, setOffers] = useState((product?.offers ?? []).map((o) => ({ quantity: String(o.quantity), total: String(o.total) })));
+  const [upsellId, setUpsellId] = useState(product?.upsell?.productId ?? "");
+  const [upsellPrice, setUpsellPrice] = useState(product?.upsell ? String(product.upsell.price) : "");
   const [photos, setPhotos] = useState<Photo[]>((product?.photos ?? []).map((x) => ({ key: x.id, id: x.id, url: `/api/photos/${x.id}`, color: x.color })));
   const [reading, setReading] = useState(false);
   const [part, setPart] = useState(0);
@@ -72,6 +82,8 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
   const money = (n: number) => formatDZD(n, locale);
   const unit = Number(price) || 0;
   const unitCost = Number(cost) || 0;
+  const second = others.find((o) => o.id === upsellId);
+  const secondPrice = Math.min(Number(upsellPrice) || 0, second?.price ?? 0);
   const err = (k: keyof ProductErrors) => (errors[k] ? p.errors[errors[k]!] : undefined);
   const clear = (k: keyof ProductErrors) => setErrors((e) => ({ ...e, [k]: undefined }));
 
@@ -105,13 +117,14 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
         sizes,
         colors,
         offers: filled,
+        upsell: upsellId ? { productId: upsellId, price: upsellPrice } : null,
         photos: photos.flatMap((x, position) => (x.id ? [{ id: x.id, color: colors.includes(x.color) ? x.color : "", position }] : [])),
       }).catch(() => ({ ok: false as const, error: "unknown" as const, errors: undefined }));
       if (!res.ok) {
         setErrors(res.errors ?? {});
         // Phone: open the part that has the mistake.
         const wrong = Object.keys(res.errors ?? {});
-        if (wrong.length > 0) setPart(wrong.every((k) => k === "options") ? 2 : wrong.every((k) => k === "offers") ? 3 : 0);
+        if (wrong.length > 0) setPart(wrong.every((k) => k === "options") ? 2 : wrong.every((k) => k === "offers" || k === "upsell") ? 3 : 0);
         toast.error(res.errors ? p.checkFields : t.common.error);
         return;
       }
@@ -379,6 +392,66 @@ export function ProductEditor({ product }: { product: EditedProduct | null }) {
               <Plus />
               {p.addOffer}
             </Button>
+          )}
+          {others.length > 0 && (
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <h2 className={title}>{p.upsell}</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">{p.upsellHint}</p>
+              </div>
+              <NativeSelect
+                aria-label={p.upsell}
+                className="w-full [&_select]:h-10 [&_select]:text-[15px]"
+                value={upsellId}
+                onChange={(e) => {
+                  setUpsellId(e.target.value);
+                  setUpsellPrice(String(others.find((o) => o.id === e.target.value)?.price ?? ""));
+                  clear("upsell");
+                }}
+              >
+                <NativeSelectOption value="">{p.upsellNone}</NativeSelectOption>
+                {others.map((o) => (
+                  <NativeSelectOption key={o.id} value={o.id}>
+                    {`\u2068${o.name}\u2069 (${money(o.price)})`}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {second && (
+                <div>
+                  <label className="flex items-center gap-2 text-[15px]">
+                    <span className="shrink-0">{p.upsellPrice}</span>
+                    <Input
+                      className="h-10 w-28 rtl:text-right"
+                      inputMode="numeric"
+                      dir="ltr"
+                      value={upsellPrice}
+                      aria-invalid={!!errors.upsell}
+                      onChange={(e) => {
+                        setUpsellPrice(digits(e.target.value));
+                        clear("upsell");
+                      }}
+                    />
+                    <span className="shrink-0">{p.currency}</span>
+                  </label>
+                  {!second.active ? (
+                    <p className="mt-1 text-sm text-negative">{p.upsellStopped}</p>
+                  ) : (
+                    secondPrice > 0 && (
+                      <p className={cn("mt-1 text-sm text-muted-foreground", second.cost > secondPrice && "text-negative")}>
+                        {Number(upsellPrice) > second.price
+                          ? fill(p.upsellTooHigh, { price: money(second.price) })
+                          : second.cost > secondPrice
+                            ? fill(p.upsellLoss, { cost: money(second.cost) })
+                            : second.cost > 0
+                              ? fill(p.upsellMargin, { margin: money(secondPrice - second.cost) })
+                              : fill(p.upsellNormal, { price: money(second.price) })}
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
+              {errors.upsell && <p className="text-sm text-destructive">{err("upsell")}</p>}
+            </div>
           )}
         </section>
       </PhoneTabs>

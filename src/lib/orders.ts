@@ -61,7 +61,7 @@ const lineSchema = z
   })
   .refine((l) => l.productId || l.ref);
 
-/** The dashboard form: several products on one order. The public form sells one at a time. */
+/** The dashboard form: several products on one order. The public form sells one, plus the second offer. */
 export const staffOrderSchema = orderInputSchema
   .omit({ productId: true, quantity: true, variantIds: true })
   .extend({ lines: z.array(lineSchema).min(1).max(MAX_LINES) });
@@ -171,7 +171,7 @@ async function resolve(input: SaveInput, opts: { allowInactiveProduct?: boolean;
 export async function createOrder(
   input: SaveInput,
   source: "FORM" | "MANUAL",
-  opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick; ad?: AdSource } = {},
+  opts: { feeOverride?: number; signals?: FormSignals; meta?: MetaClick; ad?: AdSource; /** Price of a product on this order when it is not its normal one (second offer). */ prices?: Record<string, number> } = {},
 ): Promise<{ error: SaveError } | { id: string; number: number; trackToken: string; total: number; duplicate: boolean }> {
   const productIds = input.lines.map((l) => l.productId);
   const [r, dup, signals, ad] = await Promise.all([
@@ -186,9 +186,10 @@ export async function createOrder(
   if (productIds.some((id) => !products.has(id))) return { error: "product" };
   const chosen = input.lines.map((l) => {
     const product = products.get(l.productId)!;
-    return { product, quantity: l.quantity, pieces: linesFor(product, l) };
+    const special = opts.prices?.[l.productId];
+    return { product, quantity: l.quantity, pieces: linesFor(product, l), unitPrice: special ?? product.price, offers: special === undefined ? product.offers : [] };
   });
-  const subtotal = linesTotal(chosen.map((l) => ({ unitPrice: l.product.price, offers: l.product.offers, quantity: l.quantity, same: false })));
+  const subtotal = linesTotal(chosen.map((l) => ({ unitPrice: l.unitPrice, offers: l.offers, quantity: l.quantity, same: false })));
   const total = subtotal + deliveryFee;
   const duplicate = !!dup;
 
@@ -227,13 +228,13 @@ export async function createOrder(
       ...ad,
       note: input.note || null,
       items: {
-        create: chosen.flatMap(({ product, pieces }) =>
+        create: chosen.flatMap(({ product, pieces, unitPrice }) =>
           pieces.map(({ variant, quantity }) => ({
             productId: product.id,
             variantId: variant?.id ?? null,
             productName: itemName(product.name, variant),
             quantity,
-            unitPrice: product.price,
+            unitPrice,
             unitCost: product.cost,
           })),
         ),

@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EditProductPage({ params }: PageProps<"/products/[id]">) {
   await requireOwner();
   const { id } = await params;
-  const [t, p] = await Promise.all([
+  const [t, p, others] = await Promise.all([
     getDictionary(),
     db.product.findUnique({
       where: { id },
@@ -24,6 +24,12 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
         offers: { orderBy: { quantity: "asc" }, select: { quantity: true, total: true } },
         photos: { orderBy: { position: "asc" }, select: { id: true, color: true } },
       },
+    }),
+    // The one already offered stays in the list when its sale is stopped.
+    db.product.findMany({
+      where: { id: { not: id }, OR: [{ active: true }, { upsellOf: { some: { id } } }] },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, price: true, cost: true, active: true },
     }),
   ]);
   if (!p) notFound();
@@ -34,6 +40,7 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
         <bdi>{p.name}</bdi>
       </h1>
       <ProductEditor
+        others={others}
         product={{
           id: p.id,
           name: p.name,
@@ -45,6 +52,7 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
           sizes: sizesOf(p.variants),
           colors: colorsOf(p.variants),
           offers: p.offers,
+          upsell: p.upsellId ? { productId: p.upsellId, price: p.upsellPrice ?? 0 } : null,
           photos: p.photos,
         }}
       />

@@ -11,6 +11,7 @@ import { getDictionary, getLocale } from "@/i18n/server";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Pixels } from "@/components/pixels";
 import { publicStock } from "@/lib/stock";
+import { upsellOf } from "@/lib/upsell";
 import { ProductView } from "./product-view";
 
 const getProduct = cache((slug: string) =>
@@ -51,7 +52,7 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
   ]);
   if (!product || !product.active) notFound();
 
-  const [fees, choices] = await Promise.all([feeTable(), publicStock(product)]);
+  const [fees, choices, upsell] = await Promise.all([feeTable(), publicStock(product), upsellOf(product.id)]);
   const wilayas = wilayaOptions(locale, new Set(Object.keys(fees).map(Number)));
   const pixelProduct = { id: product.id, name: product.name, price: product.price };
 
@@ -68,6 +69,7 @@ export default async function PublicOrderPage({ params }: PageProps<"/order/[slu
           product={pixelProduct}
           choices={choices}
           offers={product.offers}
+          upsell={upsell}
           wilayas={wilayas}
           fees={fees}
           // Only a yes/no reaches the browser, never the token.

@@ -6,8 +6,8 @@ import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-type ErrorKey = "name" | "slug" | "slugTaken" | "price" | "cost" | "offers" | "options";
-export type ProductErrors = Partial<Record<"name" | "slug" | "price" | "cost" | "offers" | "options", ErrorKey>>;
+type ErrorKey = "name" | "slug" | "slugTaken" | "price" | "cost" | "offers" | "options" | "upsell";
+export type ProductErrors = Partial<Record<"name" | "slug" | "price" | "cost" | "offers" | "options" | "upsell", ErrorKey>>;
 export type SaveProductState =
   | { ok: true; id: string; /** New sizes or colours on a product whose stock is followed: they start at 0. */ toCount: boolean }
   | { ok: false; errors?: ProductErrors; error?: "unknown" };
@@ -35,6 +35,8 @@ const schema = z.object({
     .array(z.object({ quantity: z.coerce.number().int().min(2).max(20), total: z.coerce.number().int().min(1).max(10_000_000) }))
     .max(5)
     .refine((list) => new Set(list.map((o) => o.quantity)).size === list.length),
+  /** Second product offered on the order page, with its price there. */
+  upsell: z.object({ productId: z.string().min(1).max(40), price: z.coerce.number().int().min(1).max(10_000_000) }).nullable(),
   /** Photos already saved, in order. The others are deleted. */
   photos: z.array(z.object({ id: z.string().max(40), color: z.string().max(30), position: z.number().int().min(0).max(50) })).max(MAX_PHOTOS),
 });
@@ -65,8 +67,9 @@ export async function saveProduct(id: string | null, input: ProductInput): Promi
     }
     return { ok: false, errors };
   }
-  const { sizes, colors, offers, photos, ...rest } = parsed.data;
-  const data = { ...rest, description: rest.description || null };
+  const { sizes, colors, offers, photos, upsell, ...rest } = parsed.data;
+  if (upsell && upsell.productId === id) return { ok: false, errors: { upsell: "upsell" } };
+  const data = { ...rest, description: rest.description || null, upsellId: upsell?.productId ?? null, upsellPrice: upsell?.price ?? null };
   const typed = !!data.slug;
   if (!typed) data.slug = slugify(data.name);
   if (!SLUG_RE.test(data.slug)) return { ok: false, errors: { slug: "slug" } };

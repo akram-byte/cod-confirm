@@ -106,6 +106,11 @@ model Product {
   variants    ProductVariant[]
   photos      ProductPhoto[]
   offers      ProductOffer[]
+  // Second product offered on the order page of this one (one piece, at this price).
+  upsellId    String?
+  upsell      Product?         @relation("Upsell", fields: [upsellId], references: [id], onDelete: SetNull)
+  upsellPrice Int? // DZD
+  upsellOf    Product[]        @relation("Upsell")
 }
 
 /// One size / colour of a product. A product without sizes or colours has exactly one, with both empty.

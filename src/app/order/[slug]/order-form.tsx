@@ -16,11 +16,12 @@ import { formatDZD } from "@/lib/money";
 import type { WilayaOption } from "@/lib/wilaya-options";
 import { PieceSelects } from "@/components/orders/piece-selects";
 import { idsOf, pickOf, shortOf, type Choice, type Picks } from "@/components/orders/pieces";
-import { Swatch } from "@/components/product-photo";
+import { ProductPhoto, Swatch } from "@/components/product-photo";
 import { colorHex, colorsOf, priceFor, sizesOf, variantText, type Offer } from "@/lib/variants";
 import { cn } from "@/lib/utils";
 import { trackCheckoutStart, trackOrder, type PixelProduct } from "@/components/pixels";
 import { normalizePhone } from "@/lib/phone";
+import type { Upsell } from "@/lib/upsell";
 import { savePublicDraft, submitPublicOrder, type PublicOrderState } from "./actions";
 
 const EMPTY_LOCATION: LocationValue = { wilayaCode: "", communeId: "", deliveryType: "HOME", address: "" };
@@ -44,6 +45,8 @@ export type OrderFormProps = {
   /** Sizes and colours; one empty choice for a product without them. */
   choices: Choice[];
   offers: Offer[];
+  /** Second product, added to the order in one tap. */
+  upsell: Upsell | null;
   onColor: (color: string) => void;
   wilayas: WilayaOption[];
   fees: Fees;
@@ -51,7 +54,7 @@ export type OrderFormProps = {
   purchaseOnConfirm?: boolean;
 };
 
-export function PublicOrderForm({ product, choices, offers, wilayas, fees, onColor, purchaseOnConfirm = false }: OrderFormProps) {
+export function PublicOrderForm({ product, choices, offers, upsell, wilayas, fees, onColor, purchaseOnConfirm = false }: OrderFormProps) {
   const { t, locale } = useI18n();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<PublicOrderState | null>(null);
@@ -65,6 +68,11 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
   const [color, setColor] = useState(colors.length === 1 ? colors[0] : "");
   // Pieces after the first one, when they differ from it.
   const [others, setOthers] = useState<Picks>({});
+  const [extraOn, setExtraOn] = useState(false);
+  const [extraPick, setExtraPick] = useState(upsell?.choices.length === 1 ? upsell.choices[0].id : "");
+  const [extraGone, setExtraGone] = useState(false);
+  const [extraMissing, setExtraMissing] = useState(false);
+  const extra = extraOn && !extraGone ? upsell : null;
   const [location, setLocation] = useState<LocationValue>(EMPTY_LOCATION);
   const started = useRef(false);
   // Fake-order signals: when the form was first touched.
@@ -99,7 +107,7 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
   const picks: Picks = { ...others, 0: first?.id ?? "" };
   const ids = idsOf(picks, quantity);
   const short = shortOf(choices, ids);
-  const subtotal = priceFor(product.price, offers, quantity);
+  const subtotal = priceFor(product.price, offers, quantity) + (extra?.price ?? 0);
 
   function choose(nextSize: string, nextColor: string) {
     // The colour kept from another size may be sold out in this one.
@@ -118,7 +126,9 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
           ? t.publicOrder.unavailable
           : result.error === "soldOut"
             ? t.publicOrder.justSoldOut
-          : t.common.error
+            : result.error === "extraGone"
+              ? t.publicOrder.extraGone
+              : t.common.error
       : null;
 
   if (result?.ok) {
@@ -143,6 +153,7 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
             setResult(null);
             setQuantity(1);
             setOthers({});
+            setExtraOn(false);
             draftToken.current = "";
           }}
         >
@@ -160,7 +171,18 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
       document.getElementById("options")?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
+    if (extra && !extraPick) {
+      setExtraMissing(true);
+      document.getElementById("extra")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     const fd = new FormData(e.currentTarget);
+    if (extra) {
+      fd.set("extraId", extra.id);
+      fd.set("extraVariantId", extraPick);
+      // The price shown: the server refuses the add-on rather than charge another one.
+      fd.set("extraPrice", String(extra.price));
+    }
     fd.set("productId", product.id);
     fd.set("quantity", String(quantity));
     for (const id of ids) fd.append("variantId", id);
@@ -179,6 +201,7 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
       try {
         const res = await submitPublicOrder(fd);
         if (res.ok && res.id) trackOrder(product, { id: res.id, total: res.total, quantity }, purchaseOnConfirm);
+        if (!res.ok && res.error === "extraGone") setExtraGone(true);
         setResult(res);
       } catch {
         setResult({ ok: false, error: "unknown" });
@@ -330,6 +353,47 @@ export function PublicOrderForm({ product, choices, offers, wilayas, fees, onCol
         errors={errors}
         large
       />
+
+      {upsell && !extraGone && (
+        <div id="extra" className={cn("rounded-lg border", extraOn ? "border-primary bg-hue-soft ring-1 ring-primary" : "border-dashed border-input")}>
+          <label className="flex cursor-pointer items-center gap-3 p-3.5">
+            <input type="checkbox" checked={extraOn} onChange={(e) => setExtraOn(e.target.checked)} className="size-5 shrink-0 accent-primary" />
+            <ProductPhoto id={upsell.photo} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-muted-foreground">{t.publicOrder.extraTitle}</span>
+              <span className="block text-base font-medium">
+                <bdi>{upsell.name}</bdi>
+              </span>
+              <span className="block text-base font-semibold tabular-nums">
+                + {formatDZD(upsell.price, locale)}
+                {upsell.normalPrice > upsell.price && <s className="ms-2 text-sm font-normal text-muted-foreground">{formatDZD(upsell.normalPrice, locale)}</s>}
+              </span>
+              <span className="block text-sm text-positive">{t.publicOrder.extraNoFee}</span>
+            </span>
+          </label>
+          {extraOn && upsell.choices.length > 1 && (
+            <div className="px-3.5 pb-3.5">
+              <PieceSelects
+                choices={upsell.choices}
+                quantity={1}
+                picks={{ 0: extraPick }}
+                blockSoldOut
+                large
+                invalid={extraMissing}
+                onChange={(p) => {
+                  setExtraPick(p[0] ?? "");
+                  setExtraMissing(false);
+                }}
+              />
+              {extraMissing && (
+                <p role="alert" className="mt-1.5 text-sm text-destructive">
+                  {t.publicOrder.extraChoose}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <dl className="space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
         <div className="flex justify-between gap-2">

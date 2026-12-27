@@ -10,11 +10,12 @@ import { normalizePhone } from "@/lib/phone";
 import { saveDraft } from "@/lib/drafts";
 import { metaClickData } from "@/lib/meta-capi";
 import { adFromUrl } from "@/lib/campaign";
+import { upsellOf } from "@/lib/upsell";
 import { z } from "zod";
 
 export type PublicOrderState =
   | { ok: true; number: number; id: string; total: number; track: string }
-  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "soldOut" | "unknown" };
+  | { ok: false; errors?: FieldErrors; error?: "tooMany" | "unavailable" | "soldOut" | "extraGone" | "unknown" };
 
 // 5 orders per device (IP) every 15 minutes.
 const MAX_ORDERS = 5;
@@ -44,7 +45,19 @@ export async function submitPublicOrder(formData: FormData): Promise<PublicOrder
     const fill = Number(formData.get("fillMs"));
     const device = String(formData.get("deviceId") ?? "");
     const { productId, quantity, variantIds, ...customer } = parsed.data;
-    const result = await createOrder({ ...customer, lines: [{ productId, quantity, variantIds }] }, "FORM", {
+    const lines = [{ productId, quantity, variantIds }];
+    let prices: Record<string, number> | undefined;
+    const extraId = String(formData.get("extraId") ?? "");
+    if (extraId) {
+      // Offer changed or sold out since the page was opened: said to the customer, never charged another price.
+      const extra = await upsellOf(productId);
+      const choice = extra?.choices.find((c) => c.id === formData.get("extraVariantId"));
+      if (!extra || extra.id !== extraId || extra.price !== Number(formData.get("extraPrice")) || !choice || choice.left === 0) return { ok: false, error: "extraGone" };
+      lines.push({ productId: extra.id, quantity: 1, variantIds: [choice.id] });
+      prices = { [extra.id]: extra.price };
+    }
+    const result = await createOrder({ ...customer, lines }, "FORM", {
+      prices,
       signals: {
         // Missing or odd values (no JavaScript, old page) give no signal rather than a false alarm.
         fillSeconds: Number.isFinite(fill) && fill > 0 && fill < 86_400_000 ? Math.round(fill / 1000) : null,
