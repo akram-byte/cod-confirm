@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import { PageIntro } from "@/components/page-intro";
 import { InstallSection } from "./install-section";
+import { BackupSection } from "./backup-section";
 import { db } from "@/lib/db";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,7 @@ const GROUPS = [
   { key: "connectors", items: ["stores", "telegram"] },
   { key: "messages", items: ["autoReply", "whatsapp"] },
   { key: "ads", items: ["pixels", "capi"] },
-  { key: "account", items: ["password", "caller", "install"] },
+  { key: "account", items: ["password", "caller", "install", "backup"] },
 ] as const;
 const ITEMS = GROUPS.flatMap((g) => [...g.items]);
 
@@ -184,6 +185,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           {open === "password" && <PasswordSection />}
           {open === "caller" && <CallerSection enabled={!!settings?.callerPasswordHash} />}
           {open === "install" && <InstallSection />}
+          {open === "backup" && <BackupSection />}
         </div>
       </div>
     </div>

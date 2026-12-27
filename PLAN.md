@@ -114,6 +114,7 @@ Tick boxes as work is finished. Each phase should end working and tested.
 - [x] Several products in one order (new order, edit, and during the call): one parcel, one delivery fee; a store discount stays when a product is added
 - [x] Second product offered on the order form (one tap, its own price, same delivery fee), chosen in each product under Offers; hidden when it is sold out or no longer for sale
 - [x] Neon: migration `20261227120000_second_offer` applied (2026-12-27, before the code went live)
+- [x] Backup in Settings: one Excel file with every order, customer and product (owner only; no photos, settings or ad spend)
 
 ## Phase 19 — Stock
 - [x] Stock per size and colour, its own place in the menu: for sale, reserved, at home, on the road
